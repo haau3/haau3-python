@@ -163,6 +163,8 @@ def sync_tour(client: Haau3, records: types.ReconcileMedicationsBody) -> None:
     )
     network = client.check_insurance_plan_network("H3359-038-000", npi=["1518929058"])
     assert_type(network, fhir.Parameters)
+    # Pharmacies alone are a question too, so neither parameter is required.
+    assert_type(client.check_insurance_plan_network("H3359-038-000", pharmacy="1922102680"), fhir.Parameters)
 
     plan_result, counties = client.batch(
         calls.read_insurance_plan("H2406-013-000"), calls.list_insurance_plan_counties(state="NC")
@@ -227,7 +229,7 @@ def sync_tour(client: Haau3, records: types.ReconcileMedicationsBody) -> None:
     _ = {client.slot_views(found)[0]}  # pyright: ignore[reportUnhashable]
     _ = calls.reconcile_medications  # type: ignore[attr-defined]  # pyright: ignore[reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownVariableType]
     client.search_slot(include="Slot:subject")  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]
-    client.check_insurance_plan_network("H3359-038-000")  # type: ignore[call-arg]  # pyright: ignore[reportCallIssue]
+    client.code_system_lookup(system="http://loinc.org")  # type: ignore[call-arg]  # pyright: ignore[reportCallIssue]
     client.search_slot("MA")  # type: ignore[call-arg]  # pyright: ignore[reportCallIssue]
     client.search_slot(include_iterate=["Slot:subject"])  # type: ignore[list-item]  # pyright: ignore[reportArgumentType]
     client.read_insurance_plan(123)  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType]

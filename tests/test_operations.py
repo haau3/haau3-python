@@ -179,8 +179,17 @@ def test_the_spec_is_a_preview_version_with_get_and_post_only() -> None:
 
 
 def test_a_required_query_parameter_has_no_default() -> None:
-    signature = inspect.signature(Haau3.check_insurance_plan_network)
-    assert signature.parameters["npi"].default is inspect.Parameter.empty
-    assert signature.parameters["npi"].kind is inspect.Parameter.KEYWORD_ONLY
-    assert signature.parameters["id"].kind is inspect.Parameter.POSITIONAL_ONLY
-    assert inspect.signature(Haau3.search_slot).parameters["location_address_state"].default is None
+    # Every operation's parameters as the pinned spec states them, so this holds whichever ones the
+    # next spec requires. tests/test_generate.py makes a required one of its own.
+    for op_id, _method, path, operation in OPERATIONS:
+        signature = inspect.signature(getattr(Haau3, naming.method_name(op_id)))
+        for name in re.findall(r"\{(\w+)\}", path):
+            assert signature.parameters[name].kind is inspect.Parameter.POSITIONAL_ONLY, (op_id, name)
+        for p in operation.get("parameters", []):
+            if "$ref" in p or p["in"] != "query":
+                continue
+            keyword = signature.parameters[naming.python_name(p["name"])]
+            assert keyword.kind is inspect.Parameter.KEYWORD_ONLY, (op_id, p["name"])
+            # Control: an optional one defaults to None.
+            expected = inspect.Parameter.empty if p.get("required") else None
+            assert keyword.default is expected, (op_id, p["name"])
