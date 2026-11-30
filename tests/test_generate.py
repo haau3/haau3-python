@@ -433,6 +433,20 @@ def test_a_list_parameter_takes_one_value_or_a_list() -> None:
     ]
 
 
+def test_a_required_query_parameter_is_a_keyword_with_no_default() -> None:
+    spec = generate.Spec(
+        _mini(
+            [
+                {"name": "must", "in": "query", "required": True, "schema": {"type": "string"}},
+                {"name": "may", "in": "query", "schema": {"type": "string"}},
+            ]
+        )
+    )
+    op = next(o for o in spec.ops if o.id == "getExample")
+    # Control: the optional one beside it defaults to None.
+    assert generate._signature(op, for_call=True) == "*, must: str, may: str | None = None"
+
+
 def test_the_generator_refuses_a_spec_without_the_batch() -> None:
     spec = json.loads(json.dumps(SPEC))
     del spec["paths"]["/v1/fhir/r4"]
