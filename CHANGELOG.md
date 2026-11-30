@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.4](https://github.com/haau3/haau3-python/compare/v0.5.3...v0.5.4) (2026-11-30)
+
+
+### Features
+
+* the API's spec at 1.0.0-preview.44 ([#93](https://github.com/haau3/haau3-python/issues/93)) ([eaa7a61](https://github.com/haau3/haau3-python/commit/eaa7a612a3fca2d76f54023bd30d0f9097b72c35))
+
 ## [0.5.3](https://github.com/haau3/haau3-python/compare/v0.5.2...v0.5.3) (2026-11-25)
 
 
