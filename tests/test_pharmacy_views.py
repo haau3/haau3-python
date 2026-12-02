@@ -186,6 +186,9 @@ def test_the_address_is_the_first_location_with_one_or_else_the_organizations_fi
     assert row(pharmacy("1000000001"), with_org_address, no_store_address).address == org_address
     empty = organization("1000000001", address=[{}, org_address])
     assert row(pharmacy("1000000001"), empty, store("1000000001", address={})).address == org_address
+    # Both have one: the store's.
+    both = row(pharmacy("1000000001"), organization("1000000001", address=[org_address]), store("1000000001")).address
+    assert both is not None and both.get("line") == ["001 Main St"]
     assert row(pharmacy("1000000001"), organization("1000000001"), no_store_address).address is None
 
 
@@ -259,6 +262,18 @@ def test_part_d_is_none_for_a_listing_missing_a_part_or_of_another_type_and_the_
         assert row(pharmacy("1000000001", extension=[bad])).part_d is None
     first_whole = row(pharmacy("1000000001", extension=[missing, listed(False)])).part_d
     assert first_whole is not None and first_whole.listed is False
+    # Two whole listings: the first.
+    assert row(pharmacy("1000000001", extension=[listed(True), listed(False, "2026-12")])).part_d == PartDListing(
+        listed=True, as_of="2026-11", contract_year="2027"
+    )
+    # A part repeated: the first of its url, so a first that is not usable leaves the listing unknown.
+    listed_twice = listing(
+        {"url": "listed", "valueString": "true"},
+        {"url": "listed", "valueBoolean": True},
+        {"url": "asOf", "valueDate": "2026-11"},
+        {"url": "contractYear", "valueDate": "2027"},
+    )
+    assert row(pharmacy("1000000001", extension=[listed_twice])).part_d is None
 
 
 def test_part_d_is_read_under_its_own_url_only() -> None:
@@ -520,6 +535,10 @@ def test_a_reference_to_another_type_the_page_does_not_hold_is_left_out_rather_t
     )
     [found_absolute] = pharmacy_views(page((absolute_wrong_type, "match"), (store("1000000001"), "include")))
     assert found_absolute.organization is None
+    # A type name with something before it is no type: taken as the one it should be.
+    glued = pharmacy("1000000001", providedBy={"reference": "https://example.org/fhir/xLocation/abc"})
+    with pytest.raises(Haau3Error, match="names an Organization the page does not hold"):
+        pharmacy_views(page((glued, "match"), (store("1000000001"), "include")))
     # A target whose type its address does not say is taken as the one it should be.
     by_uuid = pharmacy("1000000001", providedBy={"reference": "urn:uuid:3f2504e0-4f89-11d3-9a0c-0305e82c3301"})
     with pytest.raises(Haau3Error, match="names an Organization the page does not hold"):
