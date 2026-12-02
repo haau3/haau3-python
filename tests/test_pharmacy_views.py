@@ -304,6 +304,9 @@ def test_an_absolute_or_versioned_reference_is_read_another_network_has_no_plan_
             # Ids that only look like a Part D network's: a kind it does not have, a plan id of another shape.
             network("Organization/Organization-part-d-S5743-001-000-specialty"),
             network("Organization/Organization-part-d-S5743-1-0-retail"),
+            network("Organization/Organization-part-d-S5743-001-000-retailx"),
+            network("Organization/Organization-ea579d05-454e-4359-8751-900c940a599a", "Another name for it"),
+            network("https://ehr.example/api/FHIR/R4/Organization/Organization-part-d-S5743-001-000-retail"),
         ],
     )
     assert row(service).networks == (
@@ -318,6 +321,8 @@ def test_an_absolute_or_versioned_reference_is_read_another_network_has_no_plan_
         ),
         PharmacyNetwork(id="Organization-part-d-S5743-001-000-specialty", name=None, plan=None, kind=None),
         PharmacyNetwork(id="Organization-part-d-S5743-1-0-retail", name=None, plan=None, kind=None),
+        PharmacyNetwork(id="Organization-part-d-S5743-001-000-retailx", name=None, plan=None, kind=None),
+        PharmacyNetwork(id="Organization-part-d-S5743-001-000-retail", name=None, plan="S5743-001-000", kind="retail"),
     )
 
 
@@ -429,6 +434,21 @@ def test_whether_a_missing_record_was_asked_for_is_read_from_the_pages_self_link
     # A page from the directory's own search, which cannot ask for includes, never raises, whatever it holds.
     [directory] = pharmacy_views(missing_store(f"{BASE}/HealthcareService?location=Location/Location-6e138dc1"))
     assert directory.locations == ()
+    # Both includes asked for in one value, separated by a comma.
+    [comma_joined] = pharmacy_views(
+        missing_store(f"{search}&_include=HealthcareService%3Aorganization%2CHealthcareService%3Alocation")
+    )
+    assert comma_joined.locations == ()
+    # A self link a URL parser refuses, here for a port out of range, says nothing: today's rule.
+    with pytest.raises(Haau3Error, match="names a Location the page does not hold"):
+        pharmacy_views(missing_store("http://x:99999/HealthcareService?location=Location/x"))
+
+
+def test_a_blank_reference_names_nothing_so_a_pharmacy_whose_reference_is_blank_does_not_raise() -> None:
+    for blank in ("", "   "):
+        service = pharmacy("1000000001", providedBy={"reference": blank})
+        [found] = pharmacy_views(page((service, "match"), (store("1000000001"), "include")))
+        assert found.organization is None
 
 
 def test_a_record_held_where_fhirs_rules_do_not_find_it_is_said_so_rather_than_blamed_on_the_includes() -> None:
@@ -448,6 +468,41 @@ def test_a_record_held_where_fhirs_rules_do_not_find_it_is_said_so_rather_than_b
     del unaddressed["entry"][0]["fullUrl"]
     with pytest.raises(Haau3Error, match="names an Organization the page holds, but not where"):
         pharmacy_views(unaddressed)
+    # A version the page does not hold.
+    versioned = one(
+        pharmacy("1000000001", providedBy={"reference": "Organization/Organization-1000000001/_history/2"}),
+        organization("1000000001", meta={"versionId": "1"}),
+    )
+    with pytest.raises(Haau3Error, match=r"the page holds, but not where .* and the version a reference names"):
+        pharmacy_views(versioned)
+    # An absolute reference on another server whose path holds a capitalised segment before the type.
+    deep_base = page(
+        (
+            pharmacy(
+                "1000000001",
+                providedBy={"reference": "https://ehr.example/api/FHIR/R4/Organization/Organization-1000000001"},
+            ),
+            "match",
+        ),
+        (organization("1000000001"), "include"),
+        (store("1000000001"), "include"),
+    )
+    deep_base["link"] = [
+        {
+            "relation": "self",
+            "url": f"{BASE}/HealthcareService?service-category=pharm"
+            "&_include=HealthcareService:organization&_include=HealthcareService:location",
+        }
+    ]
+    with pytest.raises(Haau3Error, match="names an Organization the page holds, but not where"):
+        pharmacy_views(deep_base)
+
+
+def test_the_includes_are_blamed_not_the_addresses_when_the_page_holds_another_type_with_the_id() -> None:
+    # The page holds a Location whose id is the one the Organization reference names.
+    lookalike = page((pharmacy("1000000001"), "match"), (store("1000000001", id="Organization-1000000001"), "include"))
+    with pytest.raises(Haau3Error, match="names an Organization the page does not hold"):
+        pharmacy_views(lookalike)
 
 
 def test_a_reference_to_another_type_the_page_does_not_hold_is_left_out_rather_than_raised_for() -> None:
@@ -459,6 +514,12 @@ def test_a_reference_to_another_type_the_page_does_not_hold_is_left_out_rather_t
     found = row(wrong_type)
     assert found.organization is None
     assert [location.get("id") for location in found.locations] == ["Location-1000000001"]
+    # An absolute reference to another type, on a server whose path holds a capitalised segment: left out.
+    absolute_wrong_type = pharmacy(
+        "1000000001", providedBy={"reference": "https://ehr.example/api/FHIR/R4/Location/L9"}
+    )
+    [found_absolute] = pharmacy_views(page((absolute_wrong_type, "match"), (store("1000000001"), "include")))
+    assert found_absolute.organization is None
     # A target whose type its address does not say is taken as the one it should be.
     by_uuid = pharmacy("1000000001", providedBy={"reference": "urn:uuid:3f2504e0-4f89-11d3-9a0c-0305e82c3301"})
     with pytest.raises(Haau3Error, match="names an Organization the page does not hold"):
@@ -613,7 +674,8 @@ def test_a_fastapi_route_returning_pharmacy_views_serializes_them() -> None:
     assert served.status_code == 200
     first = served.json()[0]
     assert first["npi"] == rows[0].npi
-    assert first["part_d"]["as_of"] == (rows[0].part_d.as_of if rows[0].part_d else None)
+    assert rows[0].part_d is not None, "the spec's example carries each pharmacy's Part D listing"
+    assert first["part_d"]["as_of"] == rows[0].part_d.as_of
 
 
 # --- which entries are rows ------------------------------------------------------------------------
@@ -739,6 +801,21 @@ async def test_the_helper_passes_a_calls_options_on_and_answers_through_with_res
 
 
 @pytest.mark.anyio
+async def test_python_refuses_summary_which_the_api_does_not_combine_with_an_include(kind: str) -> None:
+    recorder = Recorder(answer(200, EMPTY_SEARCH))
+    client = Client(kind, recorder)
+    error = await client.raises("search_healthcare_service_with_includes", service_category="pharm", summary="count")
+    assert isinstance(error, TypeError)
+    assert "unexpected keyword argument 'summary'" in str(error)
+    assert recorder.requests == []
+
+
+def test_outcomes_is_named_as_the_package_exports_it() -> None:
+    assert haau3.outcomes.__name__ == "outcomes"
+    assert haau3.pharmacy_views.__name__ == "pharmacy_views"
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("value", [["HealthcareService:organization"], "HealthcareService:location", [], None])
 async def test_python_refuses_an_include_passed_to_the_helper_and_nothing_is_sent(kind: str, value: object) -> None:
     recorder = Recorder(answer(200, EMPTY_SEARCH))
@@ -766,8 +843,10 @@ def test_the_helper_sends_both_includes_the_search_serves_as_the_spec_lists_them
     assert len(served) == 2
 
 
-def test_the_helper_takes_the_searchs_keywords_but_include_on_every_client() -> None:
-    expected = set(inspect.signature(haau3.Haau3.search_healthcare_service).parameters) - {"include"}
+def test_the_helper_takes_the_searchs_keywords_but_include_and_summary_on_every_client() -> None:
+    # The API does not combine _summary with an include, so the helper, which always sends one, takes none.
+    expected = set(inspect.signature(haau3.Haau3.search_healthcare_service).parameters) - {"include", "summary"}
+    assert "summary" in inspect.signature(haau3.Haau3.search_healthcare_service).parameters
     for cls in (haau3.Haau3, haau3.AsyncHaau3, haau3.SyncWithResponse, haau3.AsyncWithResponse):
         assert set(inspect.signature(cls.search_healthcare_service_with_includes).parameters) == expected, cls
 
