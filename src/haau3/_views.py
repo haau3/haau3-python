@@ -88,7 +88,7 @@ _PART_D_NETWORK_ID = re.compile(
 
 # An Organization's id in a reference, relative or absolute, with or without a version.
 _ORGANIZATION_ID = re.compile(
-    r"(?:^|/)Organization/([A-Za-z0-9\-.]{1,64})(?:/_history/[A-Za-z0-9\-.]{1,64})?", re.ASCII
+    r"(?:^|/)Organization/([A-Za-z0-9\-.]{1,64})(?:/_history/[A-Za-z0-9\-.]{1,64})?\Z", re.ASCII
 )
 
 
@@ -429,9 +429,10 @@ _INCLUDE_OF: Final[dict[str, str]] = {
     "Location": "HealthcareService:location",
 }
 
-# A reference's target type and id, when it names an entry by a RESTful address.
+# A reference's target type and id, when it names an entry by a RESTful address: the last type and id
+# of the whole string. `\Z`, since `$` in Python also matches before a final newline.
 _TYPED_TARGET = re.compile(
-    r"(?:^|/)([A-Z][A-Za-z]+)/([A-Za-z0-9\-.]{1,64})(?:/_history/[A-Za-z0-9\-.]{1,64})?", re.ASCII
+    r"(?:^|/)([A-Z][A-Za-z]+)/([A-Za-z0-9\-.]{1,64})(?:/_history/[A-Za-z0-9\-.]{1,64})?\Z", re.ASCII
 )
 
 
@@ -451,7 +452,10 @@ def _search_run(page: Bundle) -> _SearchRun | None:
     if url is None:
         return None
     try:
-        query = parse_qs(urlsplit(url).query, keep_blank_values=True)
+        parts = urlsplit(url)
+        # Reading the port refuses one out of range, as a URL parser does.
+        _ = parts.port
+        query = parse_qs(parts.query, keep_blank_values=True)
     except ValueError:
         return None
     return _SearchRun(
@@ -464,8 +468,7 @@ def _search_run(page: Bundle) -> _SearchRun | None:
 def _typed_target(reference: object) -> re.Match[str] | None:
     """A reference's target type and id, read from the whole of its RESTful address."""
     target = _text(_object(reference).get("reference"))
-    found = _TYPED_TARGET.search(target) if target is not None else None
-    return found if found is not None and found.end() == len(target or "") else None
+    return _TYPED_TARGET.search(target) if target is not None else None
 
 
 def _names_an_entry_of(reference: object, type: str) -> bool:
@@ -516,7 +519,7 @@ def _reach(
             raise Haau3Error(
                 f"A pharmacy in this page names {named} the page holds, but not where FHIR's rules for a Bundle "
                 "find it from the reference: each entry needs its full URL, on the same base as the entry that "
-                "names it, as the API serves them. resolve() follows the same rules."
+                "names it, and the version a reference names, as the API serves them. resolve() follows the same rules."
             )
         if run is None or _INCLUDE_OF[type] not in run.includes:
             raise Haau3Error(
@@ -570,7 +573,7 @@ def _networks(service: Mapping[str, object]) -> tuple[PharmacyNetwork, ...]:
         reference = _object(extension.get("valueReference"))
         target = _text(reference.get("reference"))
         found = _ORGANIZATION_ID.search(target) if target is not None else None
-        if found is None or found.end() != len(target or ""):
+        if found is None:
             continue
         network_id = found.group(1)
         name = _non_empty(reference.get("display"))

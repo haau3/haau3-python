@@ -187,7 +187,7 @@ def matches_in(page: Bundle, type: str | None = None) -> list[Resource]:
     return found
 
 
-def outcomes_in(page: Bundle) -> list[OperationOutcome]:
+def outcomes(page: Bundle) -> list[OperationOutcome]:
     """A search page's own OperationOutcomes, in page order: each entry whose search mode is `outcome` and
     that holds an OperationOutcome, the way a FHIR search says something about the search itself rather
     than a match. Empty when there is none."""

@@ -151,6 +151,11 @@ equal to every include the spec says the search serves, so an include served lat
 helper sends it."""
 
 
+LEAVES_OUT: dict[str, tuple[str, ...]] = {"searchHealthcareService": ("_summary",)}
+"""The parameters a helper takes no keyword for beside its includes: the HealthcareService search does not
+combine `_summary` with an include, so a helper that always sends one could never answer with it."""
+
+
 @dataclass
 class Helper:
     """A search helper: the search, its name, the includes it sends, and the search's query less them."""
@@ -203,7 +208,11 @@ class Spec:
                     raise ValueError(
                         f"The search helper of {op_id} sends {wire}={refused[0]}, which {op_id} does not serve"
                     )
-            query = [p for p in op.query if p.wire not in INCLUDE_PARAMS]
+            left_out = LEAVES_OUT.get(op_id, ())
+            missing = [wire for wire in left_out if all(p.wire != wire for p in op.query)]
+            if missing:
+                raise ValueError(f"The search helper of {op_id} leaves out {missing[0]}, which {op_id} does not take")
+            query = [p for p in op.query if p.wire not in INCLUDE_PARAMS and p.wire not in left_out]
             helpers[op_id] = Helper(
                 op=op, name=f"{op.name}_with_includes", include=include, iterate=iterate, query=query
             )
@@ -585,13 +594,18 @@ def _helper_doc(helper: Helper, asynchronous: bool) -> str:
         if helper.iterate
         else "`include`, and Python refuses one"
     )
+    left_out = [p.python for p in helper.op.query if p.wire in LEAVES_OUT.get(helper.op.id, ())]
     parts = [
         f"The {resource} search, with every include it serves sent for you.",
         f"{comes[:1].upper()}{comes[1:]}: `_include` of {_named(list(helper.include))}{iterated}. It takes every "
         f"other parameter of `{helper.op.name}` and sends nothing else{kept}. `{views}()` reads the page with no "
         "request; `pages()` follows its `next` link.",
         "```python\n" + example.replace("{await}", "await " if asynchronous else "") + "\n```",
-        f"It takes no {takes} before anything is sent: to send your own, call `{helper.op.name}`.",
+        f"It takes no {takes} before anything is sent: to send your own, call `{helper.op.name}`."
+        + "".join(
+            f" Nor does it take `{name}`, which the API does not combine with an include: call `{helper.op.name}` for it."
+            for name in left_out
+        ),
         f"`{helper.op.method} {helper.op.path}`, {helper.op.docs}",
     ]
     if helper.query:
@@ -615,6 +629,7 @@ def _helper_method(helper: Helper, *, client: str, asynchronous: bool, with_resp
         + "".join(
             f"({p.wire!r}, {sent[p.wire]!r}), " if p.wire in sent else f"({p.wire!r}, {p.python}), "
             for p in helper.op.query
+            if p.wire in sent or any(kept.wire == p.wire for kept in helper.query)
         )
         + ")"
     )

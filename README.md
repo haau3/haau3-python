@@ -435,8 +435,9 @@ for resource in client.resources(first):
 
 It yields each entry whose search mode is `match`, or says none. A resource an `_include` or
 `_revinclude` brought, and a search's own `OperationOutcome`, are not among them: `outcomes()` reads
-a page's `OperationOutcome`s (see "Pharmacies" below), and `pages()` gives every entry. From async code, `async for page in async_client.pages(first)` and `async for resource
-in async_client.resources(first)`.
+a page's `OperationOutcome`s (see "Pharmacies" below), and `pages()` gives every entry. From async
+code, `async for page in async_client.pages(first)` and `async for resource in
+async_client.resources(first)`.
 
 `matches()` gives one page's matches of a type, typed, with no request, and `resolve()` finds the
 resource a reference names in that page, such as one an `_include` brought:
@@ -646,7 +647,8 @@ gives it is read as absent, so one malformed record never fails a page.
 
 The helper takes every keyword `search_healthcare_service()` takes but `include`, which Python
 refuses before anything is sent, and it sends nothing else. To send your own includes, call
-`search_healthcare_service()`. `pharmacy_views()` and `outcomes()` are plain functions as well, for a
+`search_healthcare_service()`. Nor does it take `summary`, which the API does not combine with an
+include: to count matches, call `search_healthcare_service(summary="count")`. `pharmacy_views()` and `outcomes()` are plain functions as well, for a
 page read elsewhere, and from async code the helper is awaited while the view is not.
 
 ## Reading a Parameters answer

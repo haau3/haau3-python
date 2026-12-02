@@ -200,7 +200,6 @@ class SearchHealthcareServiceWithIncludesQuery(TypedDict, total=False):
     organization_identifier: str
     active: bool | Literal["true", "false"]
     id: str
-    summary: Literal["count"]
     count: int
     page: str
 

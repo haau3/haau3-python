@@ -13,7 +13,7 @@ import httpx2
 from ._app_info import AppInfo, user_agent
 from ._body import Hidden, Secret
 from ._bundles import next_cursor as _next_cursor
-from ._bundles import outcomes_in as _outcomes_in
+from ._bundles import outcomes as _outcomes
 from ._encode import QueryValue, checked_base_url, origin
 from ._env_file import unloaded_env_file
 from ._errors import Haau3Error, NoAnswerError
@@ -723,10 +723,12 @@ class Haau3(SyncMethods):
             print(pharmacy.name, pharmacy.address, "preferred" if pharmacy.preferred else "")
         ```
 
-        A pharmacy names its Organization and store, so a pharmacy search's page missing either, from a search
-        that did not ask for its include, was searched without its includes, and that raises a `Haau3Error`
-        naming the fix; the page's self link says what was asked. A page from any other search, and a service
-        that is not a pharmacy, leave out what the page does not hold, and nothing is fetched for it. A `part_d` of None means not
+        Raises a `Haau3Error` when a pharmacy names its Organization or store and a pharmacy search's page
+        does not hold it, from a search that did not ask for its include (the page's self link says what
+        was asked), naming the fix; when the page holds it, but not where FHIR's rules for a Bundle find it
+        from the reference; and when two entries could each be the one a reference names. A page from any
+        other search, and a service that is not a pharmacy, leave out what the page does not hold, and
+        nothing is fetched for it. A `part_d` of None means not
         known, never not listed: `outcomes()` says why. Paging: call it on each page `pages()` gives.
         """
         return _pharmacy_views(page)
@@ -751,7 +753,7 @@ class Haau3(SyncMethods):
         (`information`, with no matches), and when the API could not read Medicare Part D's files
         (`warning`, and no pharmacy carries its Part D listing).
         """
-        return _outcomes_in(page)
+        return _outcomes(page)
 
     def _held_pages(self, page: Hidden[object], options: Options) -> Iterator[Hidden[object]]:
         """Each page, held, following `next` links on the client's own host to a page not yet read."""
@@ -1117,10 +1119,12 @@ class AsyncHaau3(AsyncMethods):
             print(pharmacy.name, pharmacy.address, "preferred" if pharmacy.preferred else "")
         ```
 
-        A pharmacy names its Organization and store, so a pharmacy search's page missing either, from a search
-        that did not ask for its include, was searched without its includes, and that raises a `Haau3Error`
-        naming the fix; the page's self link says what was asked. A page from any other search, and a service
-        that is not a pharmacy, leave out what the page does not hold, and nothing is fetched for it. A `part_d` of None means not
+        Raises a `Haau3Error` when a pharmacy names its Organization or store and a pharmacy search's page
+        does not hold it, from a search that did not ask for its include (the page's self link says what
+        was asked), naming the fix; when the page holds it, but not where FHIR's rules for a Bundle find it
+        from the reference; and when two entries could each be the one a reference names. A page from any
+        other search, and a service that is not a pharmacy, leave out what the page does not hold, and
+        nothing is fetched for it. A `part_d` of None means not
         known, never not listed: `outcomes()` says why. Paging: call it on each page `pages()` gives.
         """
         return _pharmacy_views(page)
@@ -1145,7 +1149,7 @@ class AsyncHaau3(AsyncMethods):
         (`information`, with no matches), and when the API could not read Medicare Part D's files
         (`warning`, and no pharmacy carries its Part D listing).
         """
-        return _outcomes_in(page)
+        return _outcomes(page)
 
     async def _held_pages(self, page: Hidden[object], options: Options) -> AsyncIterator[Hidden[object]]:
         """Each page, held, as `Haau3._held_pages` gives them."""
