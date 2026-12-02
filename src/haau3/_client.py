@@ -13,6 +13,7 @@ import httpx2
 from ._app_info import AppInfo, user_agent
 from ._body import Hidden, Secret
 from ._bundles import next_cursor as _next_cursor
+from ._bundles import outcomes as _outcomes
 from ._encode import QueryValue, checked_base_url, origin
 from ._env_file import unloaded_env_file
 from ._errors import Haau3Error, NoAnswerError
@@ -28,14 +29,15 @@ from ._terminology import designations as _designations
 from ._terminology import lookup_result as _lookup_result
 from ._terminology import validation_result as _validation_result
 from ._transport import AsyncEngine, Config, SyncEngine
-from ._views import ScheduleView, SlotView
+from ._views import PharmacyView, ScheduleView, SlotView
+from ._views import pharmacy_views as _pharmacy_views
 from ._views import schedule_views as _schedule_views
 from ._views import slot_views as _slot_views
 
 if TYPE_CHECKING:
     from typing_extensions import Self
 
-    from .fhir import Bundle, Dosage, Parameters, ParametersParameter, Resource
+    from .fhir import Bundle, Dosage, OperationOutcome, Parameters, ParametersParameter, Resource
 
 Environment = Literal["production", "sandbox"]
 """The API's two environments: `production` at https://api.haau3.com, and `sandbox` at
@@ -700,6 +702,59 @@ class Haau3(SyncMethods):
         """
         return _schedule_views(page)
 
+    def pharmacy_views(self, page: Bundle) -> list[PharmacyView]:
+        """Each HealthcareService a search page matched, as a `PharmacyView`, with no request.
+
+        One row per pharmacy: its NPI, name, address, phone, whether it is active and its NUCC codes, read
+        from the service and the Organization and store the page holds for it; what Medicare Part D says
+        of it, from haau3's Part D Listing extension; the networks that list it, from NDH's Network
+        Reference extension, and whether the plan prefers it; and the three FHIR resources as the API
+        served them. Nothing is replaced in place. The plain function `haau3.pharmacy_views()` does the
+        same with no client.
+
+        ```python
+        page = client.search_healthcare_service_with_includes(
+            service_category="pharm",
+            network="Organization-part-d-H2406-013-000-retail",
+            location_address_postalcode="33131",
+            active="true",
+        )
+        for pharmacy in client.pharmacy_views(page):
+            print(pharmacy.name, pharmacy.address, "preferred" if pharmacy.preferred else "")
+        ```
+
+        Raises a `Haau3Error` when a pharmacy names its Organization or store and a pharmacy search's page
+        does not hold it, from a search that did not ask for its include (the page's self link says what
+        was asked), naming the fix; when the page holds it, but not where FHIR's rules for a Bundle find it
+        from the reference; and when two entries could each be the one a reference names. A page from any
+        other search, and a service that is not a pharmacy, leave out what the page does not hold, and
+        nothing is fetched for it. A `part_d` of None means not
+        known, never not listed: `outcomes()` says why. Paging: call it on each page `pages()` gives.
+        """
+        return _pharmacy_views(page)
+
+    def outcomes(self, page: Bundle) -> list[OperationOutcome]:
+        """A search page's own OperationOutcomes, with no request: each entry whose search mode is `outcome`.
+
+        The way a FHIR search says something about the search itself rather than a match. Empty when there
+        is none; `matches()` never includes them. The plain function `haau3.outcomes()` does the same with
+        no client.
+
+        ```python
+        page = client.search_healthcare_service_with_includes(
+            service_category="pharm", network="Organization-part-d-H2406-013-000-mail-order"
+        )
+        for outcome in client.outcomes(page):
+            for issue in outcome.get("issue", []):
+                print(issue.get("severity"), issue.get("details", {}).get("text"))
+        ```
+
+        A pharmacy search answers one when a Part D plan lists no pharmacy of the network's kind
+        (`information`, with no matches), and when the API could not read Medicare Part D's files
+        (`warning`, and no pharmacy carries its Part D listing).
+        """
+        return _outcomes(page)
+
     def _held_pages(self, page: Hidden[object], options: Options) -> Iterator[Hidden[object]]:
         """Each page, held, following `next` links on the client's own host to a page not yet read."""
         followed: set[str] = set()
@@ -1042,6 +1097,59 @@ class AsyncHaau3(AsyncMethods):
         ```
         """
         return _schedule_views(page)
+
+    def pharmacy_views(self, page: Bundle) -> list[PharmacyView]:
+        """Each HealthcareService a search page matched, as a `PharmacyView`, with no request.
+
+        One row per pharmacy: its NPI, name, address, phone, whether it is active and its NUCC codes, read
+        from the service and the Organization and store the page holds for it; what Medicare Part D says
+        of it, from haau3's Part D Listing extension; the networks that list it, from NDH's Network
+        Reference extension, and whether the plan prefers it; and the three FHIR resources as the API
+        served them. Nothing is replaced in place. The plain function `haau3.pharmacy_views()` does the
+        same with no client.
+
+        ```python
+        page = await client.search_healthcare_service_with_includes(
+            service_category="pharm",
+            network="Organization-part-d-H2406-013-000-retail",
+            location_address_postalcode="33131",
+            active="true",
+        )
+        for pharmacy in client.pharmacy_views(page):
+            print(pharmacy.name, pharmacy.address, "preferred" if pharmacy.preferred else "")
+        ```
+
+        Raises a `Haau3Error` when a pharmacy names its Organization or store and a pharmacy search's page
+        does not hold it, from a search that did not ask for its include (the page's self link says what
+        was asked), naming the fix; when the page holds it, but not where FHIR's rules for a Bundle find it
+        from the reference; and when two entries could each be the one a reference names. A page from any
+        other search, and a service that is not a pharmacy, leave out what the page does not hold, and
+        nothing is fetched for it. A `part_d` of None means not
+        known, never not listed: `outcomes()` says why. Paging: call it on each page `pages()` gives.
+        """
+        return _pharmacy_views(page)
+
+    def outcomes(self, page: Bundle) -> list[OperationOutcome]:
+        """A search page's own OperationOutcomes, with no request: each entry whose search mode is `outcome`.
+
+        The way a FHIR search says something about the search itself rather than a match. Empty when there
+        is none; `matches()` never includes them. The plain function `haau3.outcomes()` does the same with
+        no client.
+
+        ```python
+        page = await client.search_healthcare_service_with_includes(
+            service_category="pharm", network="Organization-part-d-H2406-013-000-mail-order"
+        )
+        for outcome in client.outcomes(page):
+            for issue in outcome.get("issue", []):
+                print(issue.get("severity"), issue.get("details", {}).get("text"))
+        ```
+
+        A pharmacy search answers one when a Part D plan lists no pharmacy of the network's kind
+        (`information`, with no matches), and when the API could not read Medicare Part D's files
+        (`warning`, and no pharmacy carries its Part D listing).
+        """
+        return _outcomes(page)
 
     async def _held_pages(self, page: Hidden[object], options: Options) -> AsyncIterator[Hidden[object]]:
         """Each page, held, as `Haau3._held_pages` gives them."""

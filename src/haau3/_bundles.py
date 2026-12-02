@@ -20,7 +20,7 @@ from urllib.parse import parse_qs, urlsplit
 from ._errors import Haau3Error
 
 if TYPE_CHECKING:
-    from .fhir import Bundle, BundleEntry, Reference, Resource
+    from .fhir import Bundle, BundleEntry, OperationOutcome, Reference, Resource
 
 # FHIR's RESTful address: a base, a resource type, an id, and a version after _history. Each is matched
 # against the whole string (fullmatch), since `$` in Python also matches before a final newline.
@@ -184,6 +184,20 @@ def matches_in(page: Bundle, type: str | None = None) -> list[Resource]:
         resource = entry.get("resource")
         if resource is not None and is_match(entry) and (type is None or _type_of(resource) == type):
             found.append(resource)
+    return found
+
+
+def outcomes(page: Bundle) -> list[OperationOutcome]:
+    """A search page's own OperationOutcomes, in page order: each entry whose search mode is `outcome` and
+    that holds an OperationOutcome, the way a FHIR search says something about the search itself rather
+    than a match. Empty when there is none."""
+    found: list[OperationOutcome] = []
+    for entry in _entries(page):
+        search: object = entry.get("search")
+        mode = cast("Mapping[str, object]", search).get("mode") if isinstance(search, dict) else None
+        resource = entry.get("resource")
+        if mode == "outcome" and isinstance(resource, dict) and _type_of(resource) == "OperationOutcome":
+            found.append(cast("OperationOutcome", resource))
     return found
 
 

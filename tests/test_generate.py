@@ -402,12 +402,26 @@ def test_the_generator_refuses_a_search_helper_that_sends_an_include_the_search_
     assert set(generate.Spec(SPEC).helpers) == set(generate.WITH_INCLUDES)
 
 
-def test_a_search_helpers_query_is_its_searchs_less_the_includes() -> None:
+def test_a_search_helpers_query_is_its_searchs_less_the_includes_and_what_it_leaves_out() -> None:
     spec = generate.Spec(SPEC)
     for op_id, helper in spec.helpers.items():
         search = next(o for o in spec.ops if o.id == op_id)
-        assert [p.wire for p in helper.query] == [p.wire for p in search.query if p.wire not in generate.INCLUDE_PARAMS]
+        left_out = generate.LEAVES_OUT.get(op_id, ())
+        assert [p.wire for p in helper.query] == [
+            p.wire for p in search.query if p.wire not in generate.INCLUDE_PARAMS and p.wire not in left_out
+        ]
         assert helper.name == f"{search.name}_with_includes"
+    # The HealthcareService search does not combine _summary with an include.
+    assert generate.LEAVES_OUT == {"searchHealthcareService": ("_summary",)}
+    assert "_summary" in [p.wire for p in next(o for o in spec.ops if o.id == "searchHealthcareService").query]
+
+
+def test_a_helper_that_leaves_out_a_parameter_its_search_does_not_take_stops_the_generator(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(generate.LEAVES_OUT, "searchHealthcareService", ("_elements",))
+    with pytest.raises(ValueError, match="leaves out _elements, which searchHealthcareService does not take"):
+        generate.Spec(SPEC)
 
 
 def test_a_list_parameter_takes_one_value_or_a_list() -> None:
