@@ -434,8 +434,8 @@ for resource in client.resources(first):
 ```
 
 It yields each entry whose search mode is `match`, or says none. A resource an `_include` or
-`_revinclude` brought, and a search's own `OperationOutcome`, are not among them; `pages()` gives
-every entry. From async code, `async for page in async_client.pages(first)` and `async for resource
+`_revinclude` brought, and a search's own `OperationOutcome`, are not among them: `outcomes()` reads
+a page's `OperationOutcome`s (see "Pharmacies" below), and `pages()` gives every entry. From async code, `async for page in async_client.pages(first)` and `async for resource
 in async_client.resources(first)`.
 
 `matches()` gives one page's matches of a type, typed, with no request, and `resolve()` finds the
@@ -560,6 +560,94 @@ matched Schedule as a `haau3.ScheduleView`, with its `locations`, `practitioner_
 `practitioners`, `healthcare_services` and `virtual`. A `SlotView` is a `ScheduleView` too.
 `slot_views()` and `schedule_views()` are plain functions as well, for a page read elsewhere, and
 from async code the helpers are awaited while the views are not.
+
+## Pharmacies
+
+A pharmacy search answers a FHIR Bundle whose matches are `HealthcareService`s, one per pharmacy;
+each pharmacy's `Organization` (its NPI) and its store's `Location` (its address) come in the same
+Bundle when the search asks for them with `_include`. `search_healthcare_service_with_includes()`
+sends both, and `pharmacy_views()` hands you one row per pharmacy: the values a list of pharmacies
+shows, what Medicare Part D says of it, and the FHIR resources the API served.
+
+```python
+page = client.search_healthcare_service_with_includes(
+    service_category="pharm",
+    location_address_state="FL",
+    location_address_postalcode="33131",
+    active="true",
+)
+
+for row in client.pharmacy_views(page):
+    street = ", ".join(row.address.get("line", [])) if row.address else None
+    print(row.name, row.npi, street, row.phone, row.part_d.listed if row.part_d else None)
+```
+
+| Field | What it holds |
+|---|---|
+| `npi` | The NPI: the `Organization`'s identifier in `http://hl7.org/fhir/sid/us-npi`. |
+| `name` | The service's name, or else the Organization's. |
+| `address` | The store's address, a FHIR `Address`: the first of the service's Locations with one, or else the Organization's first. |
+| `phone` | The first phone number of the service, then of its Locations, then of its Organization. |
+| `active` | Whether the service is active, as it says. A pharmacy NPPES lists as deactivated is `False`; send `active="true"` for active pharmacies only. |
+| `specialties` | The service's codes in NUCC's provider taxonomy (`http://nucc.org/provider-taxonomy`), each a `Coding`: its kinds of pharmacy. |
+| `part_d` | What Medicare Part D says of it, from haau3's Part D Listing extension, as a `haau3.PartDListing`: `listed`, whether any Part D plan's pharmacy list names it; `as_of`, the month CMS's Part D file covers (`2026-11`); `contract_year`, the year that file's plans are for (`2027`). `None` means not known, never not listed. |
+| `networks` | The networks that list it, each once, from NDH's Network Reference extension, each a `haau3.PharmacyNetwork`: its `id`, its `name`, and for a Part D network its `plan` and `kind`. |
+| `preferred` | Whether the plan prefers it: `True` when one of its Part D networks is `preferred-retail` or `preferred-mail-order`, `False` when Part D networks are named and none is, and `None` when none is named. |
+| `service` | The matched `HealthcareService`. |
+| `organization` | The `Organization` that provides it. |
+| `locations` | Its `Location`s, the store, each once, in the order the service names them. |
+
+A Medicare Part D plan's pharmacies are a pharmacy search narrowed by one of the plan's networks.
+A plan names up to four, one for each kind of pharmacy CMS's Part D files flag, each with the id
+`Organization-part-d-{plan}-{kind}`: `retail`, `mail-order`, `preferred-retail` or
+`preferred-mail-order`. Each row's `networks` then names every one of that plan's networks that
+lists the pharmacy, so `preferred` says whether any of them is a preferred one, and each network's
+`kind` says which:
+
+```python
+retail = client.search_healthcare_service_with_includes(
+    service_category="pharm",
+    network="Organization-part-d-H2406-013-000-retail",
+    location_address_postalcode="33131",
+    active="true",
+)
+
+for row in client.pharmacy_views(retail):
+    print(row.name, "preferred" if row.preferred else "standard")
+for outcome in client.outcomes(retail):
+    for issue in outcome.get("issue", []):
+        print(issue.get("severity"), issue.get("details", {}).get("text"))
+```
+
+`outcomes()` reads a search page's own `OperationOutcome`s, the entries whose search mode is
+`outcome`, which `matches()` and `pharmacy_views()` leave out. A pharmacy search answers one with
+severity `information` when the plan lists no pharmacy of the network's kind, beside no matches, and
+one with severity `warning` when the API could not read Medicare Part D's files: each row's `part_d`
+is then `None`. Nothing is fetched and nothing is replaced in place.
+
+A row is a frozen dataclass, `haau3.PharmacyView`, that compares by value and cannot be hashed (it
+holds dicts). `pharmacy_views()` makes a row of every `HealthcareService` the page matched, and raises
+a `Haau3Error` in three cases:
+
+- A pharmacy names an `Organization` or `Location` the page does not hold, on a pharmacy search that
+  did not ask for its include, so the message says to search with
+  `search_healthcare_service_with_includes()`. The page's `self` link says what the search asked for,
+  and a page without one is read as a search that asked for nothing.
+- The page holds it, but not where FHIR's rules for a Bundle find it from the reference: each entry
+  needs its full URL, on the same base as the entry that names it, as the API serves them.
+- As `resolve()` does, two entries could each be the one a reference names.
+
+Anything else is left out: a resource of another type than the reference's element allows, a
+resource a search asked for and the page still lacks, and whatever a service that is not a pharmacy,
+or a page from the directory's own search, names and the page does not hold. The API offers includes
+on a pharmacy search only, one that sends `service_category="pharm"` or a NUCC pharmacy `specialty`,
+and answers `400` when the directory's own search asks for one. A value of another shape than FHIR
+gives it is read as absent, so one malformed record never fails a page.
+
+The helper takes every keyword `search_healthcare_service()` takes but `include`, which Python
+refuses before anything is sent, and it sends nothing else. To send your own includes, call
+`search_healthcare_service()`. `pharmacy_views()` and `outcomes()` are plain functions as well, for a
+page read elsewhere, and from async code the helper is awaited while the view is not.
 
 ## Reading a Parameters answer
 

@@ -22,6 +22,7 @@ from ._batch import Call as Call
 from ._bundle_reads import matches as matches
 from ._bundle_reads import resolve as resolve
 from ._bundles import next_cursor as next_cursor
+from ._bundles import outcomes_in as outcomes
 from ._client import DEFAULT_BASE_URL as DEFAULT_BASE_URL
 from ._client import DEFAULT_MAX_RETRIES as DEFAULT_MAX_RETRIES
 from ._client import DEFAULT_TIMEOUT as DEFAULT_TIMEOUT
@@ -69,9 +70,14 @@ from ._terminology import lookup_result as lookup_result
 from ._terminology import validation_result as validation_result
 from ._test_data import mark_as_test_data as mark_as_test_data
 from ._version import __version__ as __version__
+from ._views import PartDListing as PartDListing
+from ._views import PartDNetworkKind as PartDNetworkKind
 from ._views import PatientType as PatientType
+from ._views import PharmacyNetwork as PharmacyNetwork
+from ._views import PharmacyView as PharmacyView
 from ._views import ScheduleView as ScheduleView
 from ._views import SlotView as SlotView
+from ._views import pharmacy_views as pharmacy_views
 from ._views import schedule_views as schedule_views
 from ._views import slot_views as slot_views
 
@@ -107,7 +113,11 @@ __all__ = [
     "LookupResult",
     "NoAnswerError",
     "NoAnswerReason",
+    "PartDListing",
+    "PartDNetworkKind",
     "PatientType",
+    "PharmacyNetwork",
+    "PharmacyView",
     "Property",
     "QueryValue",
     "RawResponse",
@@ -127,8 +137,10 @@ __all__ = [
     "mark_as_test_data",
     "matches",
     "next_cursor",
+    "outcomes",
     "parameter",
     "parameters",
+    "pharmacy_views",
     "resolve",
     "review_flags",
     "schedule_views",

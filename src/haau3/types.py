@@ -185,6 +185,26 @@ class SearchHealthcareServiceQuery(TypedDict, total=False):
     page: str
 
 
+class SearchHealthcareServiceWithIncludesQuery(TypedDict, total=False):
+    """The query parameters of `search_healthcare_service_with_includes`, by their Python names, to pass as `**query`: those of `search_healthcare_service` less its includes, which it sends itself."""
+
+    location: str
+    network: str
+    service_category: str
+    specialty: str
+    location_address_state: str
+    location_address_postalcode: str
+    location_address_city: str
+    name: str
+    organization: str
+    organization_identifier: str
+    active: bool | Literal["true", "false"]
+    id: str
+    summary: Literal["count"]
+    count: int
+    page: str
+
+
 SearchHealthcareServiceResponse: TypeAlias = fhir.Bundle
 """What `search_healthcare_service` answers with."""
 

@@ -143,9 +143,10 @@ WITH_INCLUDES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
         ("Schedule:actor", "PractitionerRole:practitioner", "HealthcareService:location"),
     ),
     "searchSchedule": (("Schedule:actor",), ("PractitionerRole:practitioner", "HealthcareService:location")),
+    "searchHealthcareService": (("HealthcareService:organization", "HealthcareService:location"), ()),
 }
 """The searches that get a helper, `<method>_with_includes`, sending every include they serve: its
-`_include`, then its `_include:iterate`, and nothing else of its own. tests/test_views.py holds each
+`_include`, then its `_include:iterate` when it takes one, and nothing else of its own. tests/test_views.py holds each
 equal to every include the spec says the search serves, so an include served later fails it until the
 helper sends it."""
 
@@ -176,8 +177,8 @@ class Spec:
 
     def _helpers(self) -> dict[str, Helper]:
         """Each search helper of WITH_INCLUDES, by the operationId of its search. The generator stops when a
-        search is gone, takes no `_include` or `_include:iterate`, or does not serve an include its
-        helper sends, rather than writing a helper that sends what the API refuses."""
+        search is gone, takes no `_include`, takes no `_include:iterate` its helper sends, or does not
+        serve an include its helper sends, rather than writing a helper that sends what the API refuses."""
         helpers: dict[str, Helper] = {}
         for op_id, (include, iterate) in WITH_INCLUDES.items():
             op = next((o for o in self.ops if o.id == op_id), None)
@@ -192,6 +193,9 @@ class Spec:
                     schema = p.get("schema") or {}
                     served[p["name"]] = list((schema.get("items") or {}).get("enum") or schema.get("enum") or [])
             for wire, sent in zip(INCLUDE_PARAMS, (include, iterate), strict=True):
+                # A search that takes no _include:iterate gets a helper that sends none.
+                if wire == "_include:iterate" and not sent and wire not in served:
+                    continue
                 if wire not in served:
                     raise ValueError(f"The search helper of {op_id}: {op_id} takes no {wire}")
                 refused = [value for value in sent if value not in served[wire]]
@@ -547,6 +551,16 @@ HELPER_WORDS: dict[str, tuple[str, str | None, str, str]] = {
         "for view in client.schedule_views(page):\n"
         '    print([location.get("name") for location in view.locations])',
     ),
+    "searchHealthcareService": (
+        "each pharmacy's Organization (its NPI) and its store's Location (its address) come in the same Bundle",
+        None,
+        "pharmacy_views",
+        "page = {await}client.search_healthcare_service_with_includes(\n"
+        '    service_category="pharm", location_address_state="FL", location_address_postalcode="33131", active="true"\n'
+        ")\n"
+        "for pharmacy in client.pharmacy_views(page):\n"
+        "    print(pharmacy.name, pharmacy.npi, pharmacy.phone)",
+    ),
 }
 """What each helper's docstring says beside its parameters: what comes in the page, the API's defaults
 it keeps, the view that reads the page, and an example."""
@@ -565,14 +579,19 @@ def _helper_doc(helper: Helper, asynchronous: bool) -> str:
     comes, defaults, views, example = HELPER_WORDS[helper.op.id]
     resource = helper.op.id.removeprefix("search")
     kept = f", so the API's own defaults hold: {defaults}" if defaults else ""
+    iterated = f", then `_include:iterate` of {_named(list(helper.iterate))}" if helper.iterate else ""
+    takes = (
+        "`include` or `include_iterate`, and Python refuses either"
+        if helper.iterate
+        else "`include`, and Python refuses one"
+    )
     parts = [
         f"The {resource} search, with every include it serves sent for you.",
-        f"{comes[:1].upper()}{comes[1:]}: `_include` of {_named(list(helper.include))}, then `_include:iterate` of "
-        f"{_named(list(helper.iterate))}. It takes every other parameter of `{helper.op.name}` and sends nothing "
-        f"else{kept}. `{views}()` reads the page with no request; `pages()` follows its `next` link.",
+        f"{comes[:1].upper()}{comes[1:]}: `_include` of {_named(list(helper.include))}{iterated}. It takes every "
+        f"other parameter of `{helper.op.name}` and sends nothing else{kept}. `{views}()` reads the page with no "
+        "request; `pages()` follows its `next` link.",
         "```python\n" + example.replace("{await}", "await " if asynchronous else "") + "\n```",
-        f"It takes no `include` or `include_iterate`, and Python refuses either before anything is sent: to send "
-        f"your own, call `{helper.op.name}`.",
+        f"It takes no {takes} before anything is sent: to send your own, call `{helper.op.name}`.",
         f"`{helper.op.method} {helper.op.path}`, {helper.op.docs}",
     ]
     if helper.query:
