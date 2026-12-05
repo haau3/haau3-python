@@ -96,6 +96,9 @@ ProcessMessageBody: TypeAlias = fhir.Bundle
 ProcessMessageResponse: TypeAlias = fhir.Bundle
 """What `process_message` answers with."""
 
+ReadBasicResponse: TypeAlias = fhir.Basic
+"""What `read_basic` answers with."""
+
 ReadEndpointResponse: TypeAlias = fhir.Endpoint
 """What `read_endpoint` answers with."""
 
@@ -107,6 +110,9 @@ ReadInsurancePlanResponse: TypeAlias = fhir.InsurancePlan
 
 ReadLocationResponse: TypeAlias = fhir.Location
 """What `read_location` answers with."""
+
+ReadMedicationKnowledgeResponse: TypeAlias = fhir.MedicationKnowledge
+"""What `read_medication_knowledge` answers with."""
 
 ReadOrganizationResponse: TypeAlias = fhir.Organization
 """What `read_organization` answers with."""
@@ -143,6 +149,23 @@ SandboxProcessMessageResponse: TypeAlias = fhir.Bundle
 """What `sandbox_process_message` answers with."""
 
 
+class SearchBasicQuery(TypedDict, total=False):
+    """The query parameters of `search_basic`, by their Python names, to pass as `**query`."""
+
+    formulary: str
+    subject: str
+    drug_tier: str
+    pharmacy_benefit_type: str
+    id: str
+    include: Literal["Basic:formulary", "Basic:subject"] | Sequence[Literal["Basic:formulary", "Basic:subject"]]
+    count: int
+    page: str
+
+
+SearchBasicResponse: TypeAlias = fhir.Bundle
+"""What `search_basic` answers with."""
+
+
 class SearchEndpointQuery(TypedDict, total=False):
     """The query parameters of `search_endpoint`, by their Python names, to pass as `**query`."""
 
@@ -171,6 +194,7 @@ class SearchHealthcareServiceQuery(TypedDict, total=False):
     location_address_state: str
     location_address_postalcode: str
     location_address_city: str
+    location_near: str
     name: str
     organization: str
     organization_identifier: str
@@ -199,6 +223,7 @@ class SearchInsurancePlanQuery(TypedDict, total=False):
     coverage_area_state: str
     coverage_area_county: str
     type: str
+    id: str
     sold_to: Literal["individuals", "employer-groups"]
     count: int
     page: str
@@ -227,6 +252,20 @@ class SearchLocationQuery(TypedDict, total=False):
 
 SearchLocationResponse: TypeAlias = fhir.Bundle
 """What `search_location` answers with."""
+
+
+class SearchMedicationKnowledgeQuery(TypedDict, total=False):
+    """The query parameters of `search_medication_knowledge`, by their Python names, to pass as `**query`."""
+
+    code: str
+    drug_name: str
+    id: str
+    count: int
+    page: str
+
+
+SearchMedicationKnowledgeResponse: TypeAlias = fhir.Bundle
+"""What `search_medication_knowledge` answers with."""
 
 
 class SearchOrganizationQuery(TypedDict, total=False):

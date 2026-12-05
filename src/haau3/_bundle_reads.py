@@ -19,6 +19,14 @@ def resolve(
     bundle: fhir.Bundle,
     reference: fhir.Reference | str | None,
     *,
+    type: Literal["Basic"],
+    from_: fhir.Resource | None = None,
+) -> fhir.Basic | None: ...
+@overload
+def resolve(
+    bundle: fhir.Bundle,
+    reference: fhir.Reference | str | None,
+    *,
     type: Literal["Bundle"],
     from_: fhir.Resource | None = None,
 ) -> fhir.Bundle | None: ...
@@ -86,6 +94,14 @@ def resolve(
     type: Literal["Medication"],
     from_: fhir.Resource | None = None,
 ) -> fhir.Medication | None: ...
+@overload
+def resolve(
+    bundle: fhir.Bundle,
+    reference: fhir.Reference | str | None,
+    *,
+    type: Literal["MedicationKnowledge"],
+    from_: fhir.Resource | None = None,
+) -> fhir.MedicationKnowledge | None: ...
 @overload
 def resolve(
     bundle: fhir.Bundle,
@@ -219,7 +235,6 @@ def resolve(
         "Appointment",
         "AppointmentResponse",
         "AuditEvent",
-        "Basic",
         "Binary",
         "BiologicallyDerivedProduct",
         "BodyStructure",
@@ -280,7 +295,6 @@ def resolve(
         "Media",
         "MedicationAdministration",
         "MedicationDispense",
-        "MedicationKnowledge",
         "MedicinalProduct",
         "MedicinalProductAuthorization",
         "MedicinalProductContraindication",
@@ -365,6 +379,8 @@ def resolve(
 
 
 @overload
+def matches(page: fhir.Bundle, type: Literal["Basic"]) -> list[fhir.Basic]: ...
+@overload
 def matches(page: fhir.Bundle, type: Literal["Bundle"]) -> list[fhir.Bundle]: ...
 @overload
 def matches(page: fhir.Bundle, type: Literal["CapabilityStatement"]) -> list[fhir.CapabilityStatement]: ...
@@ -382,6 +398,8 @@ def matches(page: fhir.Bundle, type: Literal["InsurancePlan"]) -> list[fhir.Insu
 def matches(page: fhir.Bundle, type: Literal["Location"]) -> list[fhir.Location]: ...
 @overload
 def matches(page: fhir.Bundle, type: Literal["Medication"]) -> list[fhir.Medication]: ...
+@overload
+def matches(page: fhir.Bundle, type: Literal["MedicationKnowledge"]) -> list[fhir.MedicationKnowledge]: ...
 @overload
 def matches(page: fhir.Bundle, type: Literal["MedicationRequest"]) -> list[fhir.MedicationRequest]: ...
 @overload
@@ -423,7 +441,6 @@ def matches(
         "Appointment",
         "AppointmentResponse",
         "AuditEvent",
-        "Basic",
         "Binary",
         "BiologicallyDerivedProduct",
         "BodyStructure",
@@ -484,7 +501,6 @@ def matches(
         "Media",
         "MedicationAdministration",
         "MedicationDispense",
-        "MedicationKnowledge",
         "MedicinalProduct",
         "MedicinalProductAuthorization",
         "MedicinalProductContraindication",
