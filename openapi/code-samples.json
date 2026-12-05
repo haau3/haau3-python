@@ -2,7 +2,7 @@
   "overlay": "1.2.0",
   "info": {
     "title": "Python samples for every operation of the haau3 platform API",
-    "version": "1.0.0-preview.45"
+    "version": "1.0.0-preview.49"
   },
   "extends": "https://api.haau3.com/openapi.json",
   "actions": [
@@ -422,6 +422,54 @@
             "lang": "python",
             "label": "Python",
             "source": "import json\n\nfrom haau3 import Haau3, fhir\n\nclient = Haau3()  # reads HAAU3_API_KEY\n# request.json holds a pharmacy benefit check without patient details, as a Bundle.\nwith open(\"request.json\") as file:\n    body: fhir.Bundle = json.load(file)\nbundle = client.process_message(body)\nprint(len(bundle.get(\"entry\", [])))\n"
+          }
+        ]
+      }
+    },
+    {
+      "target": "$.paths['/v1/fhir/r4/Basic'].get",
+      "update": {
+        "x-codeSamples": [
+          {
+            "lang": "python",
+            "label": "Python",
+            "source": "from haau3 import Haau3\n\nclient = Haau3()  # reads HAAU3_API_KEY\nbundle = client.search_basic(\n    formulary=\"InsurancePlan/Formulary-00027002\",\n    subject=\"MedicationKnowledge/FormularyDrug-311354\",\n    include=[\"Basic:formulary\", \"Basic:subject\"],\n)\nprint(len(bundle.get(\"entry\", [])))\n"
+          }
+        ]
+      }
+    },
+    {
+      "target": "$.paths['/v1/fhir/r4/Basic/{id}'].get",
+      "update": {
+        "x-codeSamples": [
+          {
+            "lang": "python",
+            "label": "Python",
+            "source": "from haau3 import Haau3\n\nclient = Haau3()  # reads HAAU3_API_KEY\nbasic = client.read_basic(\"FormularyItem-00027002-311354\")\nprint(basic.get(\"id\"))\n"
+          }
+        ]
+      }
+    },
+    {
+      "target": "$.paths['/v1/fhir/r4/MedicationKnowledge'].get",
+      "update": {
+        "x-codeSamples": [
+          {
+            "lang": "python",
+            "label": "Python",
+            "source": "from haau3 import Haau3\n\nclient = Haau3()  # reads HAAU3_API_KEY\nbundle = client.search_medication_knowledge(code=\"311354\")\nprint(len(bundle.get(\"entry\", [])))\n"
+          }
+        ]
+      }
+    },
+    {
+      "target": "$.paths['/v1/fhir/r4/MedicationKnowledge/{id}'].get",
+      "update": {
+        "x-codeSamples": [
+          {
+            "lang": "python",
+            "label": "Python",
+            "source": "from haau3 import Haau3\n\nclient = Haau3()  # reads HAAU3_API_KEY\nmedication_knowledge = client.read_medication_knowledge(\"FormularyDrug-311354\")\nprint(medication_knowledge.get(\"id\"))\n"
           }
         ]
       }
