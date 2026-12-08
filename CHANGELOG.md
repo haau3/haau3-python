@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.5](https://github.com/haau3/haau3-python/compare/v0.5.4...v0.5.5) (2026-12-08)
+
+
+### Features
+
+* pharmacy views, a HealthcareService search helper that sends both includes, and outcomes() ([#99](https://github.com/haau3/haau3-python/issues/99)) ([9db286f](https://github.com/haau3/haau3-python/commit/9db286f8315fd6b2cf233cdb37842bc1fc128533))
+* the API's spec at 1.0.0-preview.49 ([#101](https://github.com/haau3/haau3-python/issues/101)) ([96769c9](https://github.com/haau3/haau3-python/commit/96769c97568b27f101671e8e6101b8a013b8dd4a))
+
+
+### Bug Fixes
+
+* the API's spec at 1.0.0-preview.45 ([#98](https://github.com/haau3/haau3-python/issues/98)) ([c651494](https://github.com/haau3/haau3-python/commit/c651494067da648c2db4aa834dd2a488e5a6e837))
+
 ## [0.5.4](https://github.com/haau3/haau3-python/compare/v0.5.3...v0.5.4) (2026-11-30)
 
 
