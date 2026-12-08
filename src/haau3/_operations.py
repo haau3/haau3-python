@@ -13,7 +13,7 @@ from typing import Final, Union
 from . import fhir
 from ._operation import DeclaredHeader, Operation
 
-SPEC_VERSION: Final[str] = "1.0.0-preview.45"
+SPEC_VERSION: Final[str] = "1.0.0-preview.49"
 """The version of the API's spec this SDK was generated from."""
 
 CHECK_INSURANCE_PLAN_NETWORK: Final[Operation[fhir.Parameters]] = Operation(
@@ -53,6 +53,7 @@ PROCESS_MESSAGE: Final[Operation[fhir.Bundle]] = Operation(
         ),
     ),
 )
+READ_BASIC: Final[Operation[fhir.Basic]] = Operation("GET", "/v1/fhir/r4/Basic/{id}", ("Basic",))
 READ_ENDPOINT: Final[Operation[fhir.Endpoint]] = Operation("GET", "/v1/fhir/r4/Endpoint/{id}", ("Endpoint",))
 READ_HEALTHCARE_SERVICE: Final[Operation[fhir.HealthcareService]] = Operation(
     "GET", "/v1/fhir/r4/HealthcareService/{id}", ("HealthcareService",)
@@ -61,6 +62,9 @@ READ_INSURANCE_PLAN: Final[Operation[fhir.InsurancePlan]] = Operation(
     "GET", "/v1/fhir/r4/InsurancePlan/{id}", ("InsurancePlan",)
 )
 READ_LOCATION: Final[Operation[fhir.Location]] = Operation("GET", "/v1/fhir/r4/Location/{id}", ("Location",))
+READ_MEDICATION_KNOWLEDGE: Final[Operation[fhir.MedicationKnowledge]] = Operation(
+    "GET", "/v1/fhir/r4/MedicationKnowledge/{id}", ("MedicationKnowledge",)
+)
 READ_ORGANIZATION: Final[Operation[fhir.Organization]] = Operation(
     "GET", "/v1/fhir/r4/Organization/{id}", ("Organization",)
 )
@@ -94,12 +98,16 @@ SANDBOX_PROCESS_MESSAGE: Final[Operation[fhir.Bundle]] = Operation(
         ),
     ),
 )
+SEARCH_BASIC: Final[Operation[fhir.Bundle]] = Operation("GET", "/v1/fhir/r4/Basic", ("Bundle",))
 SEARCH_ENDPOINT: Final[Operation[fhir.Bundle]] = Operation("GET", "/v1/fhir/r4/Endpoint", ("Bundle",))
 SEARCH_HEALTHCARE_SERVICE: Final[Operation[fhir.Bundle]] = Operation(
     "GET", "/v1/fhir/r4/HealthcareService", ("Bundle",)
 )
 SEARCH_INSURANCE_PLAN: Final[Operation[fhir.Bundle]] = Operation("GET", "/v1/fhir/r4/InsurancePlan", ("Bundle",))
 SEARCH_LOCATION: Final[Operation[fhir.Bundle]] = Operation("GET", "/v1/fhir/r4/Location", ("Bundle",))
+SEARCH_MEDICATION_KNOWLEDGE: Final[Operation[fhir.Bundle]] = Operation(
+    "GET", "/v1/fhir/r4/MedicationKnowledge", ("Bundle",)
+)
 SEARCH_ORGANIZATION: Final[Operation[fhir.Bundle]] = Operation("GET", "/v1/fhir/r4/Organization", ("Bundle",))
 SEARCH_ORGANIZATION_AFFILIATION: Final[Operation[fhir.Bundle]] = Operation(
     "GET", "/v1/fhir/r4/OrganizationAffiliation", ("Bundle",)

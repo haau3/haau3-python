@@ -27,10 +27,12 @@ from ._operations import (
     CODE_SYSTEM_VALIDATE_CODE_POST,
     FHIR_METADATA,
     LIST_INSURANCE_PLAN_COUNTIES,
+    READ_BASIC,
     READ_ENDPOINT,
     READ_HEALTHCARE_SERVICE,
     READ_INSURANCE_PLAN,
     READ_LOCATION,
+    READ_MEDICATION_KNOWLEDGE,
     READ_ORGANIZATION,
     READ_ORGANIZATION_AFFILIATION,
     READ_PRACTITIONER,
@@ -38,10 +40,12 @@ from ._operations import (
     READ_QUESTIONNAIRE,
     READ_SCHEDULE,
     READ_SLOT,
+    SEARCH_BASIC,
     SEARCH_ENDPOINT,
     SEARCH_HEALTHCARE_SERVICE,
     SEARCH_INSURANCE_PLAN,
     SEARCH_LOCATION,
+    SEARCH_MEDICATION_KNOWLEDGE,
     SEARCH_ORGANIZATION,
     SEARCH_ORGANIZATION_AFFILIATION,
     SEARCH_PRACTITIONER,
@@ -67,10 +71,12 @@ __all__ = [
     "code_system_validate_code_post",
     "fhir_metadata",
     "list_insurance_plan_counties",
+    "read_basic",
     "read_endpoint",
     "read_healthcare_service",
     "read_insurance_plan",
     "read_location",
+    "read_medication_knowledge",
     "read_organization",
     "read_organization_affiliation",
     "read_practitioner",
@@ -78,10 +84,12 @@ __all__ = [
     "read_questionnaire",
     "read_schedule",
     "read_slot",
+    "search_basic",
     "search_endpoint",
     "search_healthcare_service",
     "search_insurance_plan",
     "search_location",
+    "search_medication_knowledge",
     "search_organization",
     "search_organization_affiliation",
     "search_practitioner",
@@ -209,6 +217,14 @@ def list_insurance_plan_counties(*, state: str) -> Call[fhir.Parameters]:
     return make_call(LIST_INSURANCE_PLAN_COUNTIES, (), (("state", state),), None)
 
 
+def read_basic(id: str, /) -> Call[fhir.Basic]:
+    """Read a drug on a Part D formulary, as one entry of a batch. Called as `Haau3.read_basic` is.
+
+    `GET /v1/fhir/r4/Basic/{id}`
+    """
+    return make_call(READ_BASIC, (id,), (), None)
+
+
 def read_endpoint(id: str, /) -> Call[fhir.Endpoint]:
     """Read an Endpoint, as one entry of a batch. Called as `Haau3.read_endpoint` is.
 
@@ -239,6 +255,14 @@ def read_location(id: str, /) -> Call[fhir.Location]:
     `GET /v1/fhir/r4/Location/{id}`
     """
     return make_call(READ_LOCATION, (id,), (), None)
+
+
+def read_medication_knowledge(id: str, /) -> Call[fhir.MedicationKnowledge]:
+    """Read a drug a Part D formulary lists, as one entry of a batch. Called as `Haau3.read_medication_knowledge` is.
+
+    `GET /v1/fhir/r4/MedicationKnowledge/{id}`
+    """
+    return make_call(READ_MEDICATION_KNOWLEDGE, (id,), (), None)
 
 
 def read_organization(id: str, /) -> Call[fhir.Organization]:
@@ -297,6 +321,40 @@ def read_slot(id: str, /) -> Call[fhir.Slot]:
     return make_call(READ_SLOT, (id,), (), None)
 
 
+def search_basic(
+    *,
+    formulary: str | None = None,
+    subject: str | None = None,
+    drug_tier: str | None = None,
+    pharmacy_benefit_type: str | None = None,
+    id: str | None = None,
+    include: Literal["Basic:formulary", "Basic:subject"]
+    | Sequence[Literal["Basic:formulary", "Basic:subject"]]
+    | None = None,
+    count: int | None = None,
+    page: str | None = None,
+) -> Call[fhir.Bundle]:
+    """Find drugs on a Part D formulary, as one entry of a batch. Called as `Haau3.search_basic` is.
+
+    `GET /v1/fhir/r4/Basic`
+    """
+    return make_call(
+        SEARCH_BASIC,
+        (),
+        (
+            ("formulary", formulary),
+            ("subject", subject),
+            ("drug-tier", drug_tier),
+            ("pharmacy-benefit-type", pharmacy_benefit_type),
+            ("_id", id),
+            ("_include", include),
+            ("_count", count),
+            ("page", page),
+        ),
+        None,
+    )
+
+
 def search_endpoint(
     *,
     organization: str | None = None,
@@ -340,6 +398,7 @@ def search_healthcare_service(
     location_address_state: str | None = None,
     location_address_postalcode: str | None = None,
     location_address_city: str | None = None,
+    location_near: str | None = None,
     name: str | None = None,
     organization: str | None = None,
     organization_identifier: str | None = None,
@@ -367,6 +426,7 @@ def search_healthcare_service(
             ("location.address-state", location_address_state),
             ("location.address-postalcode", location_address_postalcode),
             ("location.address-city", location_address_city),
+            ("location.near", location_near),
             ("name", name),
             ("organization", organization),
             ("organization.identifier", organization_identifier),
@@ -390,6 +450,7 @@ def search_insurance_plan(
     coverage_area_state: str | None = None,
     coverage_area_county: str | None = None,
     type: str | None = None,
+    id: str | None = None,
     sold_to: Literal["individuals", "employer-groups"] | None = None,
     count: int | None = None,
     page: str | None = None,
@@ -409,6 +470,7 @@ def search_insurance_plan(
             ("coverage-area-state", coverage_area_state),
             ("coverage-area-county", coverage_area_county),
             ("type", type),
+            ("_id", id),
             ("sold-to", sold_to),
             ("_count", count),
             ("page", page),
@@ -450,6 +512,32 @@ def search_location(
             ("_revinclude", revinclude),
             ("_id", id),
             ("_summary", summary),
+            ("_count", count),
+            ("page", page),
+        ),
+        None,
+    )
+
+
+def search_medication_knowledge(
+    *,
+    code: str | None = None,
+    drug_name: str | None = None,
+    id: str | None = None,
+    count: int | None = None,
+    page: str | None = None,
+) -> Call[fhir.Bundle]:
+    """Find drugs any Part D formulary lists, as one entry of a batch. Called as `Haau3.search_medication_knowledge` is.
+
+    `GET /v1/fhir/r4/MedicationKnowledge`
+    """
+    return make_call(
+        SEARCH_MEDICATION_KNOWLEDGE,
+        (),
+        (
+            ("code", code),
+            ("drug-name", drug_name),
+            ("_id", id),
             ("_count", count),
             ("page", page),
         ),
