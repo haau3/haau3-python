@@ -803,6 +803,85 @@ class SyncMethods:
             Options(timeout, max_retries, correlation_id, extra_headers),
         ).data
 
+    def search_healthcare_service_with_includes(
+        self,
+        *,
+        location: str | None = None,
+        network: str | None = None,
+        service_category: str | None = None,
+        specialty: str | None = None,
+        location_address_state: str | None = None,
+        location_address_postalcode: str | None = None,
+        location_address_city: str | None = None,
+        name: str | None = None,
+        organization: str | None = None,
+        organization_identifier: str | None = None,
+        active: bool | Literal["true", "false"] | None = None,
+        id: str | None = None,
+        count: int | None = None,
+        page: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        correlation_id: str | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> fhir.Bundle:
+        """The HealthcareService search, with every include it serves sent for you.
+
+        Each pharmacy's Organization (its NPI) and its store's Location (its address) come in the same Bundle: `_include` of `HealthcareService:organization` and `HealthcareService:location`. It takes every other parameter of `search_healthcare_service` and sends nothing else. `pharmacy_views()` reads the page with no request; `pages()` follows its `next` link.
+
+        ```python
+        page = client.search_healthcare_service_with_includes(
+            service_category="pharm", location_address_state="FL", location_address_postalcode="33131", active="true"
+        )
+        for pharmacy in client.pharmacy_views(page):
+            print(pharmacy.name, pharmacy.npi, pharmacy.phone)
+        ```
+
+        It takes no `include`, and Python refuses one before anything is sent: to send your own, call `search_healthcare_service`. Nor does it take `summary`, which the API does not combine with an include: call `search_healthcare_service` for it.
+
+        `GET /v1/fhir/r4/HealthcareService`, https://docs.haau3.com/api-reference/provider-directory/find-healthcare-services-and-pharmacies
+
+        Query parameters, each with its name in the API:
+
+        - `location`: The services offered at one location. Give a Location id, `Location/{id}`, or the `fullUrl` this service returned. An address on another server is refused.
+        - `network`: The services in one insurance network, one network a search. On the directory's own search, the services the directory lists in the network; there it cannot be used on its own, so send it beside `location`. On a pharmacy search, the pharmacies one of a Medicare Part D plan's networks lists. A Part D plan names up to four networks, one for each kind of pharmacy CMS's Part D files flag: `retail`, `mail-order`, `preferred-retail`, `preferred-mail-order`. A network's id is `Organization-part-d-{plan}-{kind}`, with the plan's id as `InsurancePlan` serves it: `Organization-part-d-H2406-013-000-preferred-retail`. A mail order network may be a pharmacy search's only criterion; a retail network narrows a search by place or name. Give a Organization id, `Organization/{id}`, or the `fullUrl` this service returned. An address on another server is refused.
+        - `service_category` (`service-category`): `pharm`, bare or as `http://terminology.hl7.org/CodeSystem/ndh-healthcare-service-category|pharm`: every pharmacy, of any kind. Starts a pharmacy search, as `specialty` does. A pharmacy search needs any one of: `location.address-postalcode` (a ZIP code or its first two or more digits), `location.address-state`, `name`, one pharmacy's `organization` or `organization.identifier`, or a Medicare Part D plan's mail order `network`. `location.address-city` narrows a search by state, and a retail `network` narrows a search by place or name.
+        - `specialty`: A NUCC pharmacy code, bare or as `http://nucc.org/provider-taxonomy|{code}`, or several separated by commas to find pharmacies of any of those kinds: for example `3336C0003X` (community or retail) or `3336M0002X` (mail order). Starts a pharmacy search. A pharmacy may carry only the general code 333600000X or only a specific one, so send `333600000X,3336C0003X` to find either, or `service-category=pharm` for every kind. Only pharmacy codes (333600000X, 3336C0002X, 3336C0003X, 3336C0004X, 3336H0001X, 3336I0012X, 3336L0003X, 3336M0002X, 3336M0003X, 3336N0007X, 3336S0011X, 332000000X, 332100000X, 332800000X) are served. A pharmacy search needs any one of: `location.address-postalcode` (a ZIP code or its first two or more digits), `location.address-state`, `name`, one pharmacy's `organization` or `organization.identifier`, or a Medicare Part D plan's mail order `network`. `location.address-city` narrows a search by state, and a retail `network` narrows a search by place or name.
+        - `location_address_state` (`location.address-state`): A pharmacy search's state: the two-letter code of the state the pharmacy's store is in. Stands alone on a pharmacy search, and is required beside `location.address-city`.
+        - `location_address_postalcode` (`location.address-postalcode`): Finds the pharmacies whose store's ZIP code starts with this: a ZIP code, ZIP+4, or its first two or more digits. Stands alone on a pharmacy search.
+        - `location_address_city` (`location.address-city`): Narrows a pharmacy search to stores in a city whose name starts with this, so `Miami` also finds Miami Beach. Two or more letters. Send it with `location.address-state`.
+        - `name`: Finds the pharmacies whose name, or a name they do business as, starts with this. Two or more letters. Stands alone on a pharmacy search.
+        - `organization`: One pharmacy: the organization that provides it, as a pharmacy search returned it (`Organization-pharmacy-{NPI}`). Stands alone on a pharmacy search. Give a Organization id, `Organization/{id}`, or the `fullUrl` this service returned. An address on another server is refused.
+        - `organization_identifier` (`organization.identifier`): One pharmacy by its NPI, as `{system}|{npi}` or a bare 10-digit value, under the same systems `Organization` accepts. Stands alone on a pharmacy search.
+        - `active`: `true` or `false`. Narrows a search; cannot be used on its own. On a pharmacy search, `true` keeps the pharmacies NPPES lists as active and `false` the ones it lists as deactivated since its November 2026 monthly file; without it, both are returned, each marked by `active`.
+        - `id` (`_id`): A HealthcareService id. Searching by id rather than reading it lets one request also bring the records an `_include` or `_revinclude` names.
+        - `count` (`_count`): Results are paged. `_count` sets the page size (1 to 100); a larger value is refused rather than quietly reduced. Follow `link` with relation `next` to continue. The cursor it carries is opaque and must not be constructed or modified.
+        - `page`: Continuation cursor. Opaque: follow the `next` link from a previous response, and never construct or modify it. Cursors expire.
+        """
+        return self._engine.call(
+            SEARCH_HEALTHCARE_SERVICE,
+            (),
+            (
+                ("location", location),
+                ("network", network),
+                ("service-category", service_category),
+                ("specialty", specialty),
+                ("location.address-state", location_address_state),
+                ("location.address-postalcode", location_address_postalcode),
+                ("location.address-city", location_address_city),
+                ("name", name),
+                ("organization", organization),
+                ("organization.identifier", organization_identifier),
+                ("active", active),
+                ("_include", ("HealthcareService:organization", "HealthcareService:location")),
+                ("_id", id),
+                ("_count", count),
+                ("page", page),
+            ),
+            None,
+            Options(timeout, max_retries, correlation_id, extra_headers),
+        ).data
+
     def search_insurance_plan(
         self,
         *,
@@ -3257,6 +3336,87 @@ class AsyncMethods:
             )
         ).data
 
+    async def search_healthcare_service_with_includes(
+        self,
+        *,
+        location: str | None = None,
+        network: str | None = None,
+        service_category: str | None = None,
+        specialty: str | None = None,
+        location_address_state: str | None = None,
+        location_address_postalcode: str | None = None,
+        location_address_city: str | None = None,
+        name: str | None = None,
+        organization: str | None = None,
+        organization_identifier: str | None = None,
+        active: bool | Literal["true", "false"] | None = None,
+        id: str | None = None,
+        count: int | None = None,
+        page: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        correlation_id: str | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> fhir.Bundle:
+        """The HealthcareService search, with every include it serves sent for you.
+
+        Each pharmacy's Organization (its NPI) and its store's Location (its address) come in the same Bundle: `_include` of `HealthcareService:organization` and `HealthcareService:location`. It takes every other parameter of `search_healthcare_service` and sends nothing else. `pharmacy_views()` reads the page with no request; `pages()` follows its `next` link.
+
+        ```python
+        page = await client.search_healthcare_service_with_includes(
+            service_category="pharm", location_address_state="FL", location_address_postalcode="33131", active="true"
+        )
+        for pharmacy in client.pharmacy_views(page):
+            print(pharmacy.name, pharmacy.npi, pharmacy.phone)
+        ```
+
+        It takes no `include`, and Python refuses one before anything is sent: to send your own, call `search_healthcare_service`. Nor does it take `summary`, which the API does not combine with an include: call `search_healthcare_service` for it.
+
+        `GET /v1/fhir/r4/HealthcareService`, https://docs.haau3.com/api-reference/provider-directory/find-healthcare-services-and-pharmacies
+
+        Query parameters, each with its name in the API:
+
+        - `location`: The services offered at one location. Give a Location id, `Location/{id}`, or the `fullUrl` this service returned. An address on another server is refused.
+        - `network`: The services in one insurance network, one network a search. On the directory's own search, the services the directory lists in the network; there it cannot be used on its own, so send it beside `location`. On a pharmacy search, the pharmacies one of a Medicare Part D plan's networks lists. A Part D plan names up to four networks, one for each kind of pharmacy CMS's Part D files flag: `retail`, `mail-order`, `preferred-retail`, `preferred-mail-order`. A network's id is `Organization-part-d-{plan}-{kind}`, with the plan's id as `InsurancePlan` serves it: `Organization-part-d-H2406-013-000-preferred-retail`. A mail order network may be a pharmacy search's only criterion; a retail network narrows a search by place or name. Give a Organization id, `Organization/{id}`, or the `fullUrl` this service returned. An address on another server is refused.
+        - `service_category` (`service-category`): `pharm`, bare or as `http://terminology.hl7.org/CodeSystem/ndh-healthcare-service-category|pharm`: every pharmacy, of any kind. Starts a pharmacy search, as `specialty` does. A pharmacy search needs any one of: `location.address-postalcode` (a ZIP code or its first two or more digits), `location.address-state`, `name`, one pharmacy's `organization` or `organization.identifier`, or a Medicare Part D plan's mail order `network`. `location.address-city` narrows a search by state, and a retail `network` narrows a search by place or name.
+        - `specialty`: A NUCC pharmacy code, bare or as `http://nucc.org/provider-taxonomy|{code}`, or several separated by commas to find pharmacies of any of those kinds: for example `3336C0003X` (community or retail) or `3336M0002X` (mail order). Starts a pharmacy search. A pharmacy may carry only the general code 333600000X or only a specific one, so send `333600000X,3336C0003X` to find either, or `service-category=pharm` for every kind. Only pharmacy codes (333600000X, 3336C0002X, 3336C0003X, 3336C0004X, 3336H0001X, 3336I0012X, 3336L0003X, 3336M0002X, 3336M0003X, 3336N0007X, 3336S0011X, 332000000X, 332100000X, 332800000X) are served. A pharmacy search needs any one of: `location.address-postalcode` (a ZIP code or its first two or more digits), `location.address-state`, `name`, one pharmacy's `organization` or `organization.identifier`, or a Medicare Part D plan's mail order `network`. `location.address-city` narrows a search by state, and a retail `network` narrows a search by place or name.
+        - `location_address_state` (`location.address-state`): A pharmacy search's state: the two-letter code of the state the pharmacy's store is in. Stands alone on a pharmacy search, and is required beside `location.address-city`.
+        - `location_address_postalcode` (`location.address-postalcode`): Finds the pharmacies whose store's ZIP code starts with this: a ZIP code, ZIP+4, or its first two or more digits. Stands alone on a pharmacy search.
+        - `location_address_city` (`location.address-city`): Narrows a pharmacy search to stores in a city whose name starts with this, so `Miami` also finds Miami Beach. Two or more letters. Send it with `location.address-state`.
+        - `name`: Finds the pharmacies whose name, or a name they do business as, starts with this. Two or more letters. Stands alone on a pharmacy search.
+        - `organization`: One pharmacy: the organization that provides it, as a pharmacy search returned it (`Organization-pharmacy-{NPI}`). Stands alone on a pharmacy search. Give a Organization id, `Organization/{id}`, or the `fullUrl` this service returned. An address on another server is refused.
+        - `organization_identifier` (`organization.identifier`): One pharmacy by its NPI, as `{system}|{npi}` or a bare 10-digit value, under the same systems `Organization` accepts. Stands alone on a pharmacy search.
+        - `active`: `true` or `false`. Narrows a search; cannot be used on its own. On a pharmacy search, `true` keeps the pharmacies NPPES lists as active and `false` the ones it lists as deactivated since its November 2026 monthly file; without it, both are returned, each marked by `active`.
+        - `id` (`_id`): A HealthcareService id. Searching by id rather than reading it lets one request also bring the records an `_include` or `_revinclude` names.
+        - `count` (`_count`): Results are paged. `_count` sets the page size (1 to 100); a larger value is refused rather than quietly reduced. Follow `link` with relation `next` to continue. The cursor it carries is opaque and must not be constructed or modified.
+        - `page`: Continuation cursor. Opaque: follow the `next` link from a previous response, and never construct or modify it. Cursors expire.
+        """
+        return (
+            await self._engine.call(
+                SEARCH_HEALTHCARE_SERVICE,
+                (),
+                (
+                    ("location", location),
+                    ("network", network),
+                    ("service-category", service_category),
+                    ("specialty", specialty),
+                    ("location.address-state", location_address_state),
+                    ("location.address-postalcode", location_address_postalcode),
+                    ("location.address-city", location_address_city),
+                    ("name", name),
+                    ("organization", organization),
+                    ("organization.identifier", organization_identifier),
+                    ("active", active),
+                    ("_include", ("HealthcareService:organization", "HealthcareService:location")),
+                    ("_id", id),
+                    ("_count", count),
+                    ("page", page),
+                ),
+                None,
+                Options(timeout, max_retries, correlation_id, extra_headers),
+            )
+        ).data
+
     async def search_insurance_plan(
         self,
         *,
@@ -5485,6 +5645,53 @@ class SyncWithResponse:
             Options(timeout, max_retries, correlation_id, extra_headers),
         )
 
+    def search_healthcare_service_with_includes(
+        self,
+        *,
+        location: str | None = None,
+        network: str | None = None,
+        service_category: str | None = None,
+        specialty: str | None = None,
+        location_address_state: str | None = None,
+        location_address_postalcode: str | None = None,
+        location_address_city: str | None = None,
+        name: str | None = None,
+        organization: str | None = None,
+        organization_identifier: str | None = None,
+        active: bool | Literal["true", "false"] | None = None,
+        id: str | None = None,
+        count: int | None = None,
+        page: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        correlation_id: str | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Response[fhir.Bundle]:
+        """`Haau3.search_healthcare_service_with_includes`, returning a `Response` with the request id and timing as well as the answer."""
+        return self._engine.call(
+            SEARCH_HEALTHCARE_SERVICE,
+            (),
+            (
+                ("location", location),
+                ("network", network),
+                ("service-category", service_category),
+                ("specialty", specialty),
+                ("location.address-state", location_address_state),
+                ("location.address-postalcode", location_address_postalcode),
+                ("location.address-city", location_address_city),
+                ("name", name),
+                ("organization", organization),
+                ("organization.identifier", organization_identifier),
+                ("active", active),
+                ("_include", ("HealthcareService:organization", "HealthcareService:location")),
+                ("_id", id),
+                ("_count", count),
+                ("page", page),
+            ),
+            None,
+            Options(timeout, max_retries, correlation_id, extra_headers),
+        )
+
     def search_insurance_plan(
         self,
         *,
@@ -6752,6 +6959,53 @@ class AsyncWithResponse:
                 ("_include", include),
                 ("_id", id),
                 ("_summary", summary),
+                ("_count", count),
+                ("page", page),
+            ),
+            None,
+            Options(timeout, max_retries, correlation_id, extra_headers),
+        )
+
+    async def search_healthcare_service_with_includes(
+        self,
+        *,
+        location: str | None = None,
+        network: str | None = None,
+        service_category: str | None = None,
+        specialty: str | None = None,
+        location_address_state: str | None = None,
+        location_address_postalcode: str | None = None,
+        location_address_city: str | None = None,
+        name: str | None = None,
+        organization: str | None = None,
+        organization_identifier: str | None = None,
+        active: bool | Literal["true", "false"] | None = None,
+        id: str | None = None,
+        count: int | None = None,
+        page: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+        correlation_id: str | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Response[fhir.Bundle]:
+        """`AsyncHaau3.search_healthcare_service_with_includes`, returning a `Response` with the request id and timing as well as the answer."""
+        return await self._engine.call(
+            SEARCH_HEALTHCARE_SERVICE,
+            (),
+            (
+                ("location", location),
+                ("network", network),
+                ("service-category", service_category),
+                ("specialty", specialty),
+                ("location.address-state", location_address_state),
+                ("location.address-postalcode", location_address_postalcode),
+                ("location.address-city", location_address_city),
+                ("name", name),
+                ("organization", organization),
+                ("organization.identifier", organization_identifier),
+                ("active", active),
+                ("_include", ("HealthcareService:organization", "HealthcareService:location")),
+                ("_id", id),
                 ("_count", count),
                 ("page", page),
             ),

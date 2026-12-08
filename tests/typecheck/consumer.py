@@ -75,6 +75,38 @@ def sync_tour(client: Haau3, records: types.ReconcileMedicationsBody) -> None:
     assert_type(client.with_response.search_slot_with_includes(), Response[fhir.Bundle])
     accepts: haau3.PatientType = "existptonly"
 
+    # The pharmacy view: each pharmacy as a row, typed, with no cast, and a page's own OperationOutcomes.
+    pharmacies = client.search_healthcare_service_with_includes(
+        service_category="pharm", location_address_postalcode="33131"
+    )
+    assert_type(pharmacies, fhir.Bundle)
+    for pharmacy in client.pharmacy_views(pharmacies):
+        assert_type(pharmacy, haau3.PharmacyView)
+        assert_type(pharmacy.npi, "str | None")
+        assert_type(pharmacy.address, "fhir.Address | None")
+        assert_type(pharmacy.specialties, "tuple[fhir.Coding, ...]")
+        assert_type(pharmacy.part_d, "haau3.PartDListing | None")
+        assert_type(pharmacy.networks, "tuple[haau3.PharmacyNetwork, ...]")
+        assert_type(pharmacy.preferred, "bool | None")
+        assert_type(pharmacy.service, fhir.HealthcareService)
+        assert_type(pharmacy.organization, "fhir.Organization | None")
+        assert_type(pharmacy.locations, "tuple[fhir.Location, ...]")
+        if pharmacy.networks:
+            assert_type(pharmacy.networks[0].kind, "haau3.PartDNetworkKind | None")
+    assert_type(haau3.pharmacy_views(pharmacies), "list[haau3.PharmacyView]")
+    assert_type(client.outcomes(pharmacies), "list[fhir.OperationOutcome]")
+    assert_type(haau3.outcomes(pharmacies), "list[fhir.OperationOutcome]")
+    pharmacy_query: types.SearchHealthcareServiceWithIncludesQuery = {
+        "service_category": "pharm",
+        "location_address_state": "FL",
+    }
+    client.search_healthcare_service_with_includes(**pharmacy_query)
+    # ...and the same query suits the plain search.
+    client.search_healthcare_service(**pharmacy_query)
+    assert_type(client.with_response.search_healthcare_service_with_includes(), Response[fhir.Bundle])
+    kind: haau3.PartDNetworkKind = "preferred-retail"
+    _ = kind
+
     # resolve() and matches(), typed by a resource type's name.
     assert_type(client.matches(included, "Slot"), "list[fhir.Slot]")
     assert_type(haau3.matches(included, "Device"), "list[fhir.OtherResource]")
@@ -223,6 +255,9 @@ def sync_tour(client: Haau3, records: types.ReconcileMedicationsBody) -> None:
     # A Slot search's query may hold an include, so the helper refuses one; its own query type is the one to build.
     client.search_slot_with_includes(**slot_search)  # type: ignore[misc]  # pyright: ignore[reportCallIssue]
     not_a_code: haau3.PatientType = "everyone"  # type: ignore[assignment]  # pyright: ignore[reportAssignmentType]
+    client.search_healthcare_service_with_includes(include=["HealthcareService:organization"])  # type: ignore[call-arg]  # pyright: ignore[reportCallIssue]
+    not_a_kind: haau3.PartDNetworkKind = "specialty"  # type: ignore[assignment]  # pyright: ignore[reportAssignmentType]
+    _ = not_a_kind
     client.matches(found, "NotAResource")  # type: ignore[call-overload]  # pyright: ignore[reportCallIssue, reportArgumentType]
     _ = not_a_code
     # A view holds dicts, so it cannot be hashed. pyright alone checks hashability; mypy does not.
