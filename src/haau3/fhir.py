@@ -152,6 +152,44 @@ class Attachment(TypedDict, total=False):
     """Extensions for creation"""
 
 
+class Basic(TypedDict, total=False):
+    """Basic is used for handling concepts not yet defined in FHIR, narrative-only resources that don't map to an existing resource, and custom resources not appropriate for inclusion in the FHIR specification."""
+    resourceType: Required[Literal['Basic']]
+    """This is a Basic resource"""
+    id: str
+    """The logical id of the resource, as used in the URL for the resource."""
+    meta: "Meta"
+    """The metadata about the resource."""
+    implicitRules: str
+    """A reference to a set of rules that were followed when the resource was constructed, and which must be understood when processing the content."""
+    _implicitRules: "Element"
+    """Extensions for implicitRules"""
+    language: str
+    """The base language in which the resource is written."""
+    _language: "Element"
+    """Extensions for language"""
+    text: "Narrative"
+    """A human-readable narrative that contains a summary of the resource and can be used to represent the content of the resource to a human."""
+    contained: List["Resource"]
+    """These resources do not have an independent existence apart from the resource that contains them - they cannot be identified independently, and nor can they have their own independent transaction scope."""
+    extension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the resource."""
+    modifierExtension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the resource and that modifies the understanding of the element that contains it and/or the understanding of the containing element's descendants."""
+    identifier: List["Identifier"]
+    """Identifier assigned to the resource for business purposes, outside the context of FHIR."""
+    code: Required["CodeableConcept"]
+    """Identifies the 'type' of resource - equivalent to the resource name for other resources."""
+    subject: "Reference"
+    """Identifies the patient, practitioner, device or any other resource that is the "focus" of this resource."""
+    created: str
+    """Identifies when the resource was first created."""
+    _created: "Element"
+    """Extensions for created"""
+    author: "Reference"
+    """Indicates who was responsible for creating the resource instance."""
+
+
 class Bundle(TypedDict, total=False):
     """A container for a collection of resources."""
     resourceType: Required[Literal['Bundle']]
@@ -2463,6 +2501,342 @@ class Medication(TypedDict, total=False):
     """Identifies a particular constituent of interest in the product."""
     batch: "MedicationBatch"
     """Information that only applies to packages (not products)."""
+
+
+class MedicationKnowledge(TypedDict, total=False):
+    """Information about a medication that is used to support knowledge."""
+    resourceType: Required[Literal['MedicationKnowledge']]
+    """This is a MedicationKnowledge resource"""
+    id: str
+    """The logical id of the resource, as used in the URL for the resource."""
+    meta: "Meta"
+    """The metadata about the resource."""
+    implicitRules: str
+    """A reference to a set of rules that were followed when the resource was constructed, and which must be understood when processing the content."""
+    _implicitRules: "Element"
+    """Extensions for implicitRules"""
+    language: str
+    """The base language in which the resource is written."""
+    _language: "Element"
+    """Extensions for language"""
+    text: "Narrative"
+    """A human-readable narrative that contains a summary of the resource and can be used to represent the content of the resource to a human."""
+    contained: List["Resource"]
+    """These resources do not have an independent existence apart from the resource that contains them - they cannot be identified independently, and nor can they have their own independent transaction scope."""
+    extension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the resource."""
+    modifierExtension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the resource and that modifies the understanding of the element that contains it and/or the understanding of the containing element's descendants."""
+    code: "CodeableConcept"
+    """A code that specifies this medication, or a textual description if no code is available."""
+    status: str
+    """A code to indicate if the medication is in active use."""
+    _status: "Element"
+    """Extensions for status"""
+    manufacturer: "Reference"
+    """Describes the details of the manufacturer of the medication product."""
+    doseForm: "CodeableConcept"
+    """Describes the form of the item."""
+    amount: "Quantity"
+    """Specific amount of the drug in the packaged product."""
+    synonym: List[str]
+    """Additional names for a medication, for example, the name(s) given to a medication in different countries."""
+    _synonym: List["Element"]
+    """Extensions for synonym"""
+    relatedMedicationKnowledge: List["MedicationKnowledgeRelatedMedicationKnowledge"]
+    """Associated or related knowledge about a medication."""
+    associatedMedication: List["Reference"]
+    """Associated or related medications."""
+    productType: List["CodeableConcept"]
+    """Category of the medication or product (e.g."""
+    monograph: List["MedicationKnowledgeMonograph"]
+    """Associated documentation about the medication."""
+    ingredient: List["MedicationKnowledgeIngredient"]
+    """Identifies a particular constituent of interest in the product."""
+    preparationInstruction: str
+    """The instructions for preparing the medication."""
+    _preparationInstruction: "Element"
+    """Extensions for preparationInstruction"""
+    intendedRoute: List["CodeableConcept"]
+    """The intended or approved route of administration."""
+    cost: List["MedicationKnowledgeCost"]
+    """The price of the medication."""
+    monitoringProgram: List["MedicationKnowledgeMonitoringProgram"]
+    """The program under which the medication is reviewed."""
+    administrationGuidelines: List["MedicationKnowledgeAdministrationGuidelines"]
+    """Guidelines for the administration of the medication."""
+    medicineClassification: List["MedicationKnowledgeMedicineClassification"]
+    """Categorization of the medication within a formulary or classification system."""
+    packaging: "MedicationKnowledgePackaging"
+    """Information that only applies to packages (not products)."""
+    drugCharacteristic: List["MedicationKnowledgeDrugCharacteristic"]
+    """Specifies descriptive properties of the medicine, such as color, shape, imprints, etc."""
+    contraindication: List["Reference"]
+    """Potential clinical issue with or between medication(s) (for example, drug-drug interaction, drug-disease contraindication, drug-allergy interaction, etc.)."""
+    regulatory: List["MedicationKnowledgeRegulatory"]
+    """Regulatory information about a medication."""
+    kinetics: List["MedicationKnowledgeKinetics"]
+    """The time course of drug absorption, distribution, metabolism and excretion of a medication from the body."""
+
+
+class MedicationKnowledgeAdministrationGuidelines(TypedDict, total=False):
+    """Information about a medication that is used to support knowledge."""
+    id: str
+    """Unique id for the element within a resource (for internal references)."""
+    extension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element."""
+    modifierExtension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element and that modifies the understanding of the element in which it is contained and/or the understanding of the containing element's descendants."""
+    dosage: List["MedicationKnowledgeDosage"]
+    """Dosage for the medication for the specific guidelines."""
+    indicationCodeableConcept: "CodeableConcept"
+    """Indication for use that apply to the specific administration guidelines."""
+    indicationReference: "Reference"
+    """Indication for use that apply to the specific administration guidelines."""
+    patientCharacteristics: List["MedicationKnowledgePatientCharacteristics"]
+    """Characteristics of the patient that are relevant to the administration guidelines (for example, height, weight, gender, etc.)."""
+
+
+class MedicationKnowledgeCost(TypedDict, total=False):
+    """Information about a medication that is used to support knowledge."""
+    id: str
+    """Unique id for the element within a resource (for internal references)."""
+    extension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element."""
+    modifierExtension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element and that modifies the understanding of the element in which it is contained and/or the understanding of the containing element's descendants."""
+    type: Required["CodeableConcept"]
+    """The category of the cost information."""
+    source: str
+    """The source or owner that assigns the price to the medication."""
+    _source: "Element"
+    """Extensions for source"""
+    cost: Required["Money"]
+    """The price of the medication."""
+
+
+class MedicationKnowledgeDosage(TypedDict, total=False):
+    """Information about a medication that is used to support knowledge."""
+    id: str
+    """Unique id for the element within a resource (for internal references)."""
+    extension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element."""
+    modifierExtension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element and that modifies the understanding of the element in which it is contained and/or the understanding of the containing element's descendants."""
+    type: Required["CodeableConcept"]
+    """The type of dosage (for example, prophylaxis, maintenance, therapeutic, etc.)."""
+    dosage: Required[List["Dosage"]]
+    """Dosage for the medication for the specific guidelines."""
+
+
+class MedicationKnowledgeDrugCharacteristic(TypedDict, total=False):
+    """Information about a medication that is used to support knowledge."""
+    id: str
+    """Unique id for the element within a resource (for internal references)."""
+    extension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element."""
+    modifierExtension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element and that modifies the understanding of the element in which it is contained and/or the understanding of the containing element's descendants."""
+    type: "CodeableConcept"
+    """A code specifying which characteristic of the medicine is being described (for example, colour, shape, imprint)."""
+    valueCodeableConcept: "CodeableConcept"
+    """Description of the characteristic."""
+    valueString: str
+    """Description of the characteristic."""
+    _valueString: "Element"
+    """Extensions for valueString"""
+    valueQuantity: "Quantity"
+    """Description of the characteristic."""
+    valueBase64Binary: str
+    """Description of the characteristic."""
+    _valueBase64Binary: "Element"
+    """Extensions for valueBase64Binary"""
+
+
+class MedicationKnowledgeIngredient(TypedDict, total=False):
+    """Information about a medication that is used to support knowledge."""
+    id: str
+    """Unique id for the element within a resource (for internal references)."""
+    extension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element."""
+    modifierExtension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element and that modifies the understanding of the element in which it is contained and/or the understanding of the containing element's descendants."""
+    itemCodeableConcept: "CodeableConcept"
+    """The actual ingredient - either a substance (simple ingredient) or another medication."""
+    itemReference: "Reference"
+    """The actual ingredient - either a substance (simple ingredient) or another medication."""
+    isActive: bool
+    """Indication of whether this ingredient affects the therapeutic action of the drug."""
+    _isActive: "Element"
+    """Extensions for isActive"""
+    strength: "Ratio"
+    """Specifies how many (or how much) of the items there are in this Medication."""
+
+
+class MedicationKnowledgeKinetics(TypedDict, total=False):
+    """Information about a medication that is used to support knowledge."""
+    id: str
+    """Unique id for the element within a resource (for internal references)."""
+    extension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element."""
+    modifierExtension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element and that modifies the understanding of the element in which it is contained and/or the understanding of the containing element's descendants."""
+    areaUnderCurve: List["Quantity"]
+    """The drug concentration measured at certain discrete points in time."""
+    lethalDose50: List["Quantity"]
+    """The median lethal dose of a drug."""
+    halfLifePeriod: "Duration"
+    """The time required for any specified property (e.g., the concentration of a substance in the body) to decrease by half."""
+
+
+class MedicationKnowledgeMaxDispense(TypedDict, total=False):
+    """Information about a medication that is used to support knowledge."""
+    id: str
+    """Unique id for the element within a resource (for internal references)."""
+    extension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element."""
+    modifierExtension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element and that modifies the understanding of the element in which it is contained and/or the understanding of the containing element's descendants."""
+    quantity: Required["Quantity"]
+    """The maximum number of units of the medication that can be dispensed."""
+    period: "Duration"
+    """The period that applies to the maximum number of units."""
+
+
+class MedicationKnowledgeMedicineClassification(TypedDict, total=False):
+    """Information about a medication that is used to support knowledge."""
+    id: str
+    """Unique id for the element within a resource (for internal references)."""
+    extension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element."""
+    modifierExtension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element and that modifies the understanding of the element in which it is contained and/or the understanding of the containing element's descendants."""
+    type: Required["CodeableConcept"]
+    """The type of category for the medication (for example, therapeutic classification, therapeutic sub-classification)."""
+    classification: List["CodeableConcept"]
+    """Specific category assigned to the medication (e.g."""
+
+
+class MedicationKnowledgeMonitoringProgram(TypedDict, total=False):
+    """Information about a medication that is used to support knowledge."""
+    id: str
+    """Unique id for the element within a resource (for internal references)."""
+    extension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element."""
+    modifierExtension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element and that modifies the understanding of the element in which it is contained and/or the understanding of the containing element's descendants."""
+    type: "CodeableConcept"
+    """Type of program under which the medication is monitored."""
+    name: str
+    """Name of the reviewing program."""
+    _name: "Element"
+    """Extensions for name"""
+
+
+class MedicationKnowledgeMonograph(TypedDict, total=False):
+    """Information about a medication that is used to support knowledge."""
+    id: str
+    """Unique id for the element within a resource (for internal references)."""
+    extension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element."""
+    modifierExtension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element and that modifies the understanding of the element in which it is contained and/or the understanding of the containing element's descendants."""
+    type: "CodeableConcept"
+    """The category of documentation about the medication."""
+    source: "Reference"
+    """Associated documentation about the medication."""
+
+
+class MedicationKnowledgePackaging(TypedDict, total=False):
+    """Information about a medication that is used to support knowledge."""
+    id: str
+    """Unique id for the element within a resource (for internal references)."""
+    extension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element."""
+    modifierExtension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element and that modifies the understanding of the element in which it is contained and/or the understanding of the containing element's descendants."""
+    type: "CodeableConcept"
+    """A code that defines the specific type of packaging that the medication can be found in (e.g."""
+    quantity: "Quantity"
+    """The number of product units the package would contain if fully loaded."""
+
+
+class MedicationKnowledgePatientCharacteristics(TypedDict, total=False):
+    """Information about a medication that is used to support knowledge."""
+    id: str
+    """Unique id for the element within a resource (for internal references)."""
+    extension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element."""
+    modifierExtension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element and that modifies the understanding of the element in which it is contained and/or the understanding of the containing element's descendants."""
+    characteristicCodeableConcept: "CodeableConcept"
+    """Specific characteristic that is relevant to the administration guideline (e.g."""
+    characteristicQuantity: "Quantity"
+    """Specific characteristic that is relevant to the administration guideline (e.g."""
+    value: List[str]
+    """The specific characteristic (e.g."""
+    _value: List["Element"]
+    """Extensions for value"""
+
+
+class MedicationKnowledgeRegulatory(TypedDict, total=False):
+    """Information about a medication that is used to support knowledge."""
+    id: str
+    """Unique id for the element within a resource (for internal references)."""
+    extension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element."""
+    modifierExtension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element and that modifies the understanding of the element in which it is contained and/or the understanding of the containing element's descendants."""
+    regulatoryAuthority: Required["Reference"]
+    """The authority that is specifying the regulations."""
+    substitution: List["MedicationKnowledgeSubstitution"]
+    """Specifies if changes are allowed when dispensing a medication from a regulatory perspective."""
+    schedule: List["MedicationKnowledgeSchedule"]
+    """Specifies the schedule of a medication in jurisdiction."""
+    maxDispense: "MedicationKnowledgeMaxDispense"
+    """The maximum number of units of the medication that can be dispensed in a period."""
+
+
+class MedicationKnowledgeRelatedMedicationKnowledge(TypedDict, total=False):
+    """Information about a medication that is used to support knowledge."""
+    id: str
+    """Unique id for the element within a resource (for internal references)."""
+    extension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element."""
+    modifierExtension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element and that modifies the understanding of the element in which it is contained and/or the understanding of the containing element's descendants."""
+    type: Required["CodeableConcept"]
+    """The category of the associated medication knowledge reference."""
+    reference: Required[List["Reference"]]
+    """Associated documentation about the associated medication knowledge."""
+
+
+class MedicationKnowledgeSchedule(TypedDict, total=False):
+    """Information about a medication that is used to support knowledge."""
+    id: str
+    """Unique id for the element within a resource (for internal references)."""
+    extension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element."""
+    modifierExtension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element and that modifies the understanding of the element in which it is contained and/or the understanding of the containing element's descendants."""
+    schedule: Required["CodeableConcept"]
+    """Specifies the specific drug schedule."""
+
+
+class MedicationKnowledgeSubstitution(TypedDict, total=False):
+    """Information about a medication that is used to support knowledge."""
+    id: str
+    """Unique id for the element within a resource (for internal references)."""
+    extension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element."""
+    modifierExtension: List["Extension"]
+    """May be used to represent additional information that is not part of the basic definition of the element and that modifies the understanding of the element in which it is contained and/or the understanding of the containing element's descendants."""
+    type: Required["CodeableConcept"]
+    """Specifies the type of substitution allowed."""
+    allowed: bool
+    """Specifies if regulation allows for changes in the medication when dispensing."""
+    _allowed: "Element"
+    """Extensions for allowed"""
 
 
 class MedicationRequest(TypedDict, total=False):
@@ -4943,7 +5317,7 @@ class ValueSetParameter(TypedDict, total=False):
 
 class OtherResource(TypedDict, total=False):
     """A resource of a type the haau3 platform API neither answers with nor shows in an example request, as it may appear in a Bundle or `contained`."""
-    resourceType: Required[Literal['Account', 'ActivityDefinition', 'AdverseEvent', 'AllergyIntolerance', 'Appointment', 'AppointmentResponse', 'AuditEvent', 'Basic', 'Binary', 'BiologicallyDerivedProduct', 'BodyStructure', 'CarePlan', 'CareTeam', 'CatalogEntry', 'ChargeItem', 'ChargeItemDefinition', 'ClaimResponse', 'ClinicalImpression', 'CodeSystem', 'Communication', 'CommunicationRequest', 'CompartmentDefinition', 'Composition', 'ConceptMap', 'Condition', 'Consent', 'Contract', 'CoverageEligibilityRequest', 'CoverageEligibilityResponse', 'DetectedIssue', 'Device', 'DeviceDefinition', 'DeviceMetric', 'DeviceRequest', 'DeviceUseStatement', 'DiagnosticReport', 'DocumentManifest', 'DocumentReference', 'EffectEvidenceSynthesis', 'Encounter', 'EnrollmentRequest', 'EnrollmentResponse', 'EpisodeOfCare', 'EventDefinition', 'Evidence', 'EvidenceVariable', 'ExampleScenario', 'ExplanationOfBenefit', 'FamilyMemberHistory', 'Flag', 'Goal', 'GraphDefinition', 'Group', 'GuidanceResponse', 'ImagingStudy', 'Immunization', 'ImmunizationEvaluation', 'ImmunizationRecommendation', 'ImplementationGuide', 'Invoice', 'Library', 'Linkage', 'List', 'Measure', 'MeasureReport', 'Media', 'MedicationAdministration', 'MedicationDispense', 'MedicationKnowledge', 'MedicinalProduct', 'MedicinalProductAuthorization', 'MedicinalProductContraindication', 'MedicinalProductIndication', 'MedicinalProductIngredient', 'MedicinalProductInteraction', 'MedicinalProductManufactured', 'MedicinalProductPackaged', 'MedicinalProductPharmaceutical', 'MedicinalProductUndesirableEffect', 'MessageDefinition', 'MolecularSequence', 'NamingSystem', 'NutritionOrder', 'Observation', 'ObservationDefinition', 'OperationDefinition', 'PaymentNotice', 'PaymentReconciliation', 'Person', 'PlanDefinition', 'Procedure', 'Provenance', 'QuestionnaireResponse', 'RelatedPerson', 'RequestGroup', 'ResearchDefinition', 'ResearchElementDefinition', 'ResearchStudy', 'ResearchSubject', 'RiskAssessment', 'RiskEvidenceSynthesis', 'SearchParameter', 'ServiceRequest', 'Specimen', 'SpecimenDefinition', 'StructureDefinition', 'StructureMap', 'Subscription', 'Substance', 'SubstanceNucleicAcid', 'SubstancePolymer', 'SubstanceProtein', 'SubstanceReferenceInformation', 'SubstanceSourceMaterial', 'SubstanceSpecification', 'SupplyDelivery', 'SupplyRequest', 'Task', 'TestReport', 'TestScript', 'VerificationResult', 'VisionPrescription']]
+    resourceType: Required[Literal['Account', 'ActivityDefinition', 'AdverseEvent', 'AllergyIntolerance', 'Appointment', 'AppointmentResponse', 'AuditEvent', 'Binary', 'BiologicallyDerivedProduct', 'BodyStructure', 'CarePlan', 'CareTeam', 'CatalogEntry', 'ChargeItem', 'ChargeItemDefinition', 'ClaimResponse', 'ClinicalImpression', 'CodeSystem', 'Communication', 'CommunicationRequest', 'CompartmentDefinition', 'Composition', 'ConceptMap', 'Condition', 'Consent', 'Contract', 'CoverageEligibilityRequest', 'CoverageEligibilityResponse', 'DetectedIssue', 'Device', 'DeviceDefinition', 'DeviceMetric', 'DeviceRequest', 'DeviceUseStatement', 'DiagnosticReport', 'DocumentManifest', 'DocumentReference', 'EffectEvidenceSynthesis', 'Encounter', 'EnrollmentRequest', 'EnrollmentResponse', 'EpisodeOfCare', 'EventDefinition', 'Evidence', 'EvidenceVariable', 'ExampleScenario', 'ExplanationOfBenefit', 'FamilyMemberHistory', 'Flag', 'Goal', 'GraphDefinition', 'Group', 'GuidanceResponse', 'ImagingStudy', 'Immunization', 'ImmunizationEvaluation', 'ImmunizationRecommendation', 'ImplementationGuide', 'Invoice', 'Library', 'Linkage', 'List', 'Measure', 'MeasureReport', 'Media', 'MedicationAdministration', 'MedicationDispense', 'MedicinalProduct', 'MedicinalProductAuthorization', 'MedicinalProductContraindication', 'MedicinalProductIndication', 'MedicinalProductIngredient', 'MedicinalProductInteraction', 'MedicinalProductManufactured', 'MedicinalProductPackaged', 'MedicinalProductPharmaceutical', 'MedicinalProductUndesirableEffect', 'MessageDefinition', 'MolecularSequence', 'NamingSystem', 'NutritionOrder', 'Observation', 'ObservationDefinition', 'OperationDefinition', 'PaymentNotice', 'PaymentReconciliation', 'Person', 'PlanDefinition', 'Procedure', 'Provenance', 'QuestionnaireResponse', 'RelatedPerson', 'RequestGroup', 'ResearchDefinition', 'ResearchElementDefinition', 'ResearchStudy', 'ResearchSubject', 'RiskAssessment', 'RiskEvidenceSynthesis', 'SearchParameter', 'ServiceRequest', 'Specimen', 'SpecimenDefinition', 'StructureDefinition', 'StructureMap', 'Subscription', 'Substance', 'SubstanceNucleicAcid', 'SubstancePolymer', 'SubstanceProtein', 'SubstanceReferenceInformation', 'SubstanceSourceMaterial', 'SubstanceSpecification', 'SupplyDelivery', 'SupplyRequest', 'Task', 'TestReport', 'TestScript', 'VerificationResult', 'VisionPrescription']]
     id: str
     meta: "Meta"
     implicitRules: str
@@ -4956,5 +5330,5 @@ class OtherResource(TypedDict, total=False):
     modifierExtension: List["Extension"]
 
 
-Resource: TypeAlias = Union[Bundle, CapabilityStatement, Claim, Coverage, Endpoint, HealthcareService, InsurancePlan, Location, Medication, MedicationRequest, MedicationStatement, MessageHeader, OperationOutcome, Organization, OrganizationAffiliation, Parameters, Patient, Practitioner, PractitionerRole, Questionnaire, Schedule, Slot, TerminologyCapabilities, ValueSet, OtherResource]
+Resource: TypeAlias = Union[Basic, Bundle, CapabilityStatement, Claim, Coverage, Endpoint, HealthcareService, InsurancePlan, Location, Medication, MedicationKnowledge, MedicationRequest, MedicationStatement, MessageHeader, OperationOutcome, Organization, OrganizationAffiliation, Parameters, Patient, Practitioner, PractitionerRole, Questionnaire, Schedule, Slot, TerminologyCapabilities, ValueSet, OtherResource]
 """Any FHIR resource: one of the types above, told apart by `resourceType`, or `OtherResource`."""
