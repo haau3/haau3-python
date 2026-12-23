@@ -73,7 +73,7 @@ async def test_a_post_entry_carries_its_body_as_the_resource(kind: str) -> None:
         answer(200, batch_response({"resource": {"resourceType": "Parameters"}, "response": {"status": "200"}}))
     )
     body = {"resourceType": "Parameters", "parameter": [{"name": "code", "valueCode": "2345-7"}]}
-    await Client(kind, recorder)("batch", calls.code_system_lookup_post(body))  # type: ignore[arg-type,arg-type]
+    await Client(kind, recorder)("batch", calls.code_system_lookup_post(body))  # type: ignore[arg-type]
     assert json.loads(recorder.last.content)["entry"] == [
         {"request": {"method": "POST", "url": "CodeSystem/$lookup"}, "resource": body}
     ]
